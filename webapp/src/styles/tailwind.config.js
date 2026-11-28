@@ -238,26 +238,12 @@ module.exports = {
       "subtitle-h2": "var(--font-size-subtitle-h2)",
       "subtitle-h3": "var(--font-size-subtitle-h3)",
       "subtitle-h4": "var(--font-size-subtitle-h4)",
-      12: "var(--font-size-12)",
-      14: "var(--font-size-14)",
-      16: "var(--font-size-16)",
-      18: "var(--font-size-18)",
-      20: "var(--font-size-20)",
-      24: "var(--font-size-24)",
-      28: "var(--font-size-28)",
-      32: "var(--font-size-32)",
-      40: "var(--font-size-40)",
-      48: "var(--font-size-48)",
     },
     fontWeight: {
       light: "var(--font-weight-light)",
       regular: "var(--font-weight-regular)",
       semibold: "var(--font-weight-semibold)",
       bold: "var(--font-weight-bold)",
-      300: "var(--font-weight-300)",
-      400: "var(--font-weight-400)",
-      600: "var(--font-weight-600)",
-      700: "var(--font-weight-700)",
     },
     lineHeight: {
       11: "var(--line-height-11)",
@@ -274,19 +260,6 @@ module.exports = {
       60: "var(--size-60)",
       64: "var(--size-64)",
       200: "var(--size-200)",
-    },
-
-    boxShadow: {
-      DEFAULT: "0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1)",
-    },
-
-    opacity: {
-      0: "0",
-      15: "0.15",
-      25: "0.25",
-      30: "0.3",
-      35: "0.35",
-      100: "1",
     },
 
     screens: {
