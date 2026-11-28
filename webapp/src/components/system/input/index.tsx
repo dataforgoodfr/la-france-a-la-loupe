@@ -1,9 +1,12 @@
 import { InputPassword } from "./password";
+import { InputPhone } from "./phone/phone";
 import { InputControl, InputRoot, InputSlot, InputTextareaControl } from "./primitives";
 import { InputText } from "./text";
 import { InputTextarea } from "./textarea";
 
 export type { InputPasswordProps } from "./password";
+export type { Country, CountryCode } from "./phone/countries";
+export type { InputPhoneProps } from "./phone/phone";
 export type {
   InputControlProps,
   InputRootProps,
@@ -23,5 +26,6 @@ export const InputPrimitive = {
 export const Input = {
   Text: InputText,
   Password: InputPassword,
+  Phone: InputPhone,
   Textarea: InputTextarea,
 };
