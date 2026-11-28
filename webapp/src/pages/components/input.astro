@@ -1,0 +1,82 @@
+---
+import { Input } from "../../components/system/input";
+import { Title } from "../../components/system/typography";
+import Layout from "../../layouts/Layout.astro";
+
+const types = [
+  { key: "text", title: "Texte", label: "Label", value: "Value" },
+  { key: "password", title: "Mot de passe", label: "Password", value: "motdepasse" },
+] as const;
+const states = [
+  { key: "default", legend: "Default", filled: false },
+  { key: "hover", legend: "Hover", filled: false },
+  { key: "focus", legend: "Focus", filled: true },
+  { key: "success", legend: "Success", filled: true },
+  { key: "error", legend: "Error", filled: true },
+  { key: "disabled", legend: "Disabled", filled: false },
+] as const;
+---
+
+<Layout>
+  <div>
+    <p>Page temporaire pour tester les variantes de l'Input</p>
+    {types.map((type) => (
+      <section class="p-4">
+        <Title level="h2" style={{ textAlign: "center" }}>
+          {type.title}
+        </Title>
+        <div class="flex flex-wrap justify-center gap-4 p-2">
+          {states.map((state) => {
+            const props = {
+              label: type.label,
+              helper: "Helper text",
+              sentiment:
+                state.key === "success" || state.key === "error" ? state.key : ("neutral" as const),
+              defaultValue: state.filled ? type.value : undefined,
+              disabled: state.key === "disabled",
+              "data-hover": state.key === "hover",
+              "data-focus": state.key === "focus",
+            };
+            return (
+              <figure class="flex w-70 flex-col gap-2">
+                <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+                  {state.legend}
+                </figcaption>
+                {type.key === "password" ? (
+                  <Input.Password {...props} />
+                ) : (
+                  <Input.Text {...props} />
+                )}
+              </figure>
+            );
+          })}
+        </div>
+      </section>
+    ))}
+    <section class="p-4">
+      <Title level="h2" style={{ textAlign: "center" }}>
+        Interactif
+      </Title>
+      <div class="flex flex-wrap justify-center gap-4 p-2">
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Texte
+          </figcaption>
+          <Input.Text label="Label" helper="Helper text" />
+        </figure>
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Mot de passe
+          </figcaption>
+          <Input.Password label="Password" helper="Helper text" />
+        </figure>
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Sans texte d'aide
+          </figcaption>
+          <Input.Text label="Label" />
+        </figure>
+      </div>
+    </section>
+  </div>
+</Layout>
