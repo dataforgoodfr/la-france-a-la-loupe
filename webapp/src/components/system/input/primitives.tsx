@@ -99,6 +99,34 @@ export function InputControl({
   );
 }
 
+export type InputTextareaControlProps = Omit<ComponentProps<"textarea">, "children">;
+
+export function InputTextareaControl({
+  id,
+  placeholder = " ",
+  rows = 3,
+  className,
+  "aria-describedby": describedBy,
+  ...htmlProps
+}: InputTextareaControlProps) {
+  const { label, controlProps } = useControl(id, describedBy);
+
+  return (
+    <div className={styles.input_content}>
+      <textarea
+        {...controlProps}
+        placeholder={placeholder}
+        rows={rows}
+        className={clsx(styles.input_control, styles.input_control_multiline, className)}
+        {...htmlProps}
+      />
+      <label htmlFor={controlProps.id} className={styles.input_label}>
+        {label}
+      </label>
+    </div>
+  );
+}
+
 export function InputSlot({ className, children, ...htmlProps }: HTMLAttributes<HTMLSpanElement>) {
   return (
     <span className={clsx(styles.input_slot, className)} {...htmlProps}>

@@ -6,6 +6,7 @@ import Layout from "../../layouts/Layout.astro";
 const types = [
   { key: "text", title: "Texte", label: "Label", value: "Value" },
   { key: "password", title: "Mot de passe", label: "Password", value: "motdepasse" },
+  { key: "textarea", title: "Zone de texte", label: "More details", value: "Lorem ipsum dolorem" },
 ] as const;
 const states = [
   { key: "default", legend: "Default", filled: false },
@@ -42,7 +43,9 @@ const states = [
                 <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
                   {state.legend}
                 </figcaption>
-                {type.key === "password" ? (
+                {type.key === "textarea" ? (
+                  <Input.Textarea {...props} />
+                ) : type.key === "password" ? (
                   <Input.Password {...props} />
                 ) : (
                   <Input.Text {...props} />
@@ -69,6 +72,12 @@ const states = [
             Mot de passe
           </figcaption>
           <Input.Password label="Password" helper="Helper text" />
+        </figure>
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Zone de texte
+          </figcaption>
+          <Input.Textarea label="More details" helper="Helper text" />
         </figure>
         <figure class="flex w-70 flex-col gap-2">
           <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">

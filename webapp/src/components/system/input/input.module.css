@@ -7,6 +7,7 @@
   --input-local-label-font-size: var(--input-typography-label-font-size);
   --input-local-label-line-height: var(--input-space-stacked-line-height);
   --input-local-label-space: var(--input-space-stacked-line-height);
+  --input-local-label-shift: 0rem;
   --input-local-value-line-height: calc(var(--input-typography-font-size) * 1.5);
   --input-local-padding-x: var(--input-space-stacked-padding-x);
   --input-local-padding-y: var(--input-space-stacked-padding-y);
@@ -93,6 +94,21 @@
   opacity: 1;
 }
 
+.input_control_multiline {
+  margin-top: var(--input-local-label-space);
+  padding: 0;
+  resize: none;
+}
+
+.input_control_multiline + .input_label {
+  top: var(--input-local-label-shift);
+  transition:
+    top var(--input-local-transition),
+    font-size var(--input-local-transition),
+    line-height var(--input-local-transition),
+    color var(--input-local-transition);
+}
+
 .input_slot {
   display: inline-flex;
   flex-shrink: 0;
@@ -121,9 +137,19 @@
   --input-local-label-font-size: var(--input-typography-font-size);
   --input-local-label-line-height: 1.25rem;
   --input-local-label-space: 0rem;
+  --input-local-label-shift: calc(
+    var(--input-space-simple-padding-y) - var(--input-space-stacked-padding-y)
+  );
   --input-local-value-line-height: 1.25rem;
   --input-local-padding-x: var(--input-space-simple-padding-x);
   --input-local-padding-y: var(--input-space-simple-padding-y);
+}
+
+.input:has(.input_control_multiline) {
+  --input-local-label-space: var(--input-space-stacked-line-height);
+  --input-local-value-line-height: calc(var(--input-typography-font-size) * 1.5);
+  --input-local-padding-x: var(--input-space-stacked-padding-x);
+  --input-local-padding-y: var(--input-space-stacked-padding-y);
 }
 
 @media (prefers-reduced-motion: no-preference) {
