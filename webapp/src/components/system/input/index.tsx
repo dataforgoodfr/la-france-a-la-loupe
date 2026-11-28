@@ -1,9 +1,11 @@
+import { InputDate } from "./date/date";
 import { InputPassword } from "./password";
 import { InputPhone } from "./phone/phone";
 import { InputControl, InputRoot, InputSlot, InputTextareaControl } from "./primitives";
 import { InputText } from "./text";
 import { InputTextarea } from "./textarea";
 
+export type { InputDateProps } from "./date/date";
 export type { InputPasswordProps } from "./password";
 export type { Country, CountryCode } from "./phone/countries";
 export type { InputPhoneProps } from "./phone/phone";
@@ -26,6 +28,7 @@ export const InputPrimitive = {
 export const Input = {
   Text: InputText,
   Password: InputPassword,
+  Date: InputDate,
   Phone: InputPhone,
   Textarea: InputTextarea,
 };

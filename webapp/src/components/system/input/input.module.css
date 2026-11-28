@@ -4,6 +4,8 @@
   --input-local-label-color: var(--input-color-label);
   --input-local-helper-color: var(--input-color-helper);
   --input-local-placeholder-color: var(--input-color-placeholder);
+  --input-local-empty-color: var(--input-color-text);
+  --input-local-action-color: var(--input-color-placeholder);
   --input-local-label-font-size: var(--input-typography-label-font-size);
   --input-local-label-line-height: var(--input-space-stacked-line-height);
   --input-local-label-space: var(--input-space-stacked-line-height);
@@ -94,6 +96,10 @@
   opacity: 1;
 }
 
+.input_control[data-empty="true"] {
+  color: var(--input-local-empty-color);
+}
+
 .input_control_multiline {
   margin-top: var(--input-local-label-space);
   padding: 0;
@@ -131,9 +137,14 @@
   color: color-mix(in srgb, var(--input-local-content-mix), var(--input-local-helper-color));
 }
 
-.input:where(:not([data-focus="true"]):has(.input_control:placeholder-shown:not(:focus))) {
+.input:where(
+  :not([data-focus="true"]):has(
+    .input_control:is(:placeholder-shown, [data-empty="true"]):not(:focus)
+  )
+) {
   --input-local-label-color: var(--input-color-placeholder);
   --input-local-placeholder-color: transparent;
+  --input-local-empty-color: transparent;
   --input-local-label-font-size: var(--input-typography-font-size);
   --input-local-label-line-height: 1.25rem;
   --input-local-label-space: 0rem;
@@ -167,6 +178,7 @@
 .input:where(:has(.input_field:focus-within), [data-focus="true"]) {
   --input-local-border-color: var(--input-state-focus);
   --input-local-helper-color: var(--input-state-focus);
+  --input-local-action-color: var(--input-color-icon);
   --input-local-shape-mix: transparent 0%;
 }
 

@@ -6,6 +6,7 @@ import Layout from "../../layouts/Layout.astro";
 const types = [
   { key: "text", title: "Texte", label: "Label", value: "Value" },
   { key: "password", title: "Mot de passe", label: "Password", value: "motdepasse" },
+  { key: "date", title: "Date", label: "Date", value: "2026-10-21" },
   { key: "tel", title: "Téléphone", label: "Phone number", value: "+33 " },
   { key: "textarea", title: "Zone de texte", label: "More details", value: "Lorem ipsum dolorem" },
 ] as const;
@@ -46,6 +47,8 @@ const states = [
                 </figcaption>
                 {type.key === "tel" ? (
                   <Input.Phone {...props} />
+                ) : type.key === "date" ? (
+                  <Input.Date client:load {...props} />
                 ) : type.key === "textarea" ? (
                   <Input.Textarea {...props} />
                 ) : type.key === "password" ? (
@@ -75,6 +78,12 @@ const states = [
             Mot de passe
           </figcaption>
           <Input.Password label="Password" helper="Helper text" />
+        </figure>
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Date
+          </figcaption>
+          <Input.Date client:load label="Date" helper="Helper text" />
         </figure>
         <figure class="flex w-70 flex-col gap-2">
           <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
