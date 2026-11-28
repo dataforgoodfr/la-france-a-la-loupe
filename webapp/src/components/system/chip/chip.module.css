@@ -3,7 +3,10 @@
   --chip-local-border-color: var(--chip-color-border);
   --chip-local-text-color: var(--chip-color-text);
   --chip-local-icon-color: var(--chip-color-icon);
-  --chip-local-state-color: transparent;
+  /* State mixes: "<color> <percentage>" blended into the base colors with color-mix().
+     The shape mix applies to the fill and the border, the content mix to the text and the icon. */
+  --chip-local-shape-mix: transparent 0%;
+  --chip-local-content-mix: transparent 0%;
 
   display: inline-flex;
   align-items: center;
@@ -19,33 +22,25 @@
   font-weight: 500;
   line-height: 1.25rem;
   white-space: nowrap;
-  color: var(--chip-local-text-color);
-  background-color: var(--chip-local-fill-color);
+  color: color-mix(in srgb, var(--chip-local-content-mix), var(--chip-local-text-color));
+  background-color: color-mix(in srgb, var(--chip-local-shape-mix), var(--chip-local-fill-color));
 }
 
 .chip > svg {
   flex-shrink: 0;
   width: 1rem;
   height: 1rem;
-  color: var(--chip-local-icon-color);
+  color: color-mix(in srgb, var(--chip-local-content-mix), var(--chip-local-icon-color));
 }
 
+/* Using before for the border so it's not part of the layout (same approach as the Button) */
 .chip::before {
   content: "";
   position: absolute;
   inset: 0;
   border-width: var(--chip-shape-border-width);
   border-style: solid;
-  border-color: var(--chip-local-border-color);
-  border-radius: inherit;
-  pointer-events: none;
-}
-
-.chip::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: var(--chip-local-state-color);
+  border-color: color-mix(in srgb, var(--chip-local-shape-mix), var(--chip-local-border-color));
   border-radius: inherit;
   pointer-events: none;
 }
@@ -57,7 +52,8 @@
 
 .chip:where(:enabled):is(:active, [data-active="true"]) {
   --chip-local-fill-color: var(--chip-hover-color-fill);
-  --chip-local-state-color: var(--chip-fill-state-hover);
+  /* Same amount as --chip-fill-state-hover */
+  --chip-local-shape-mix: black 15%;
 }
 
 .chip[aria-pressed="true"] {
@@ -68,19 +64,34 @@
 }
 
 .chip[aria-pressed="true"]:where(:enabled):is(:hover, [data-hover="true"]) {
-  --chip-local-state-color: var(--chip-fill-state-hover);
+  /* Same amount as --chip-fill-state-hover */
+  --chip-local-shape-mix: black 15%;
 }
 
 .chip[aria-pressed="true"]:where(:enabled):is(:active, [data-active="true"]) {
-  --chip-local-state-color: var(--chip-fill-state-pressed);
+  /* Same amount as --chip-fill-state-pressed */
+  --chip-local-shape-mix: black 25%;
 }
 
 .chip:disabled {
-  --chip-local-state-color: var(--chip-fill-state-disabled);
+  /* Same amount as --chip-fill-state-disabled, also applied to the text and the icon */
+  --chip-local-shape-mix: white 35%;
+  --chip-local-content-mix: white 35%;
   cursor: not-allowed;
 }
 
 .chip:is(:focus-visible, [data-focus-visible="true"]) {
-  outline: var(--chip-shape-focus-width) solid var(--chip-focus-color-border);
-  outline-offset: var(--chip-space-focus-offset);
+  outline: none;
+}
+
+/* Using after for the focus ring (same approach as the Button) */
+.chip:is(:focus-visible, [data-focus-visible="true"])::after {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * (var(--chip-space-focus-offset) + var(--chip-shape-focus-width)));
+  border-width: var(--chip-shape-focus-width);
+  border-style: solid;
+  border-color: var(--chip-focus-color-border);
+  border-radius: inherit;
+  pointer-events: none;
 }
