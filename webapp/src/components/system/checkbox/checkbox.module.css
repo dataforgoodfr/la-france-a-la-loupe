@@ -97,8 +97,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: calc(var(--checkbox-size) - 4px);
-  height: calc(var(--checkbox-size) - 4px);
+  width: calc(var(--checkbox-size) - 6px);
+  height: calc(var(--checkbox-size) - 6px);
   background-color: var(--checkbox-local-checked-background-color);
   border-radius: 50%;
   opacity: 0;
