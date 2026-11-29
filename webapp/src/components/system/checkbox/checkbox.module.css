@@ -2,26 +2,18 @@
   --checkbox-size: 20px;
   --checkbox-border-width: 2px;
   --checkbox-border-radius: 4px;
-  --checkbox-gap: 8px; /* Espace entre le checkbox et le label */
+  --checkbox-gap: 8px;
 
-  /* Couleurs alignées sur le bouton primary */
   --checkbox-local-background-color: var(--color-white);
   --checkbox-local-border-color: var(--btn-primary-color-border);
   --checkbox-local-checked-background-color: var(--btn-primary-color-fill);
   --checkbox-local-checkmark-color: var(--btn-primary-color-icon);
-  --checkbox-local-hover-color: color-mix(
-    in srgb,
-    black 15%,
-    var(--btn-primary-color-fill)
-  ); /* Fond rouge foncé pour le hover */
-  --checkbox-local-hover-border-color: var(
-    --btn-primary-color-border
-  ); /* Bordure inchangée au hover */
-  --checkbox-local-focus-ring-color: transparent;
+  --checkbox-local-hover-color: color-mix(in srgb, black 15%, var(--btn-primary-color-fill));
+  --checkbox-local-hover-border-color: var(--btn-primary-color-border);
+  --checkbox-local-focus-ring-color: transparent; /* Par défaut, transparent */
   --checkbox-local-focus-ring-width: 2px;
 }
 
-/* Conteneur pour aligner le checkbox et le label */
 .checkbox_container {
   display: inline-flex;
   align-items: center;
@@ -30,7 +22,6 @@
 }
 
 .checkbox {
-  /* Base styles */
   width: var(--checkbox-size);
   height: var(--checkbox-size);
   border-radius: var(--checkbox-border-radius);
@@ -46,26 +37,33 @@
   flex-shrink: 0;
 }
 
-/* Style quand la case est cochée */
+.checkbox::after {
+  content: "";
+  position: absolute;
+  inset: calc(-2 * var(--checkbox-border-width));
+  border-width: var(--checkbox-border-width);
+  border-style: solid;
+  border-color: var(--checkbox-local-focus-ring-color);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .checkbox:checked {
   background-color: var(--checkbox-local-checked-background-color);
   border-color: var(--checkbox-local-checked-background-color);
 }
 
-/* Hover state pour le checkbox NON coché */
 .checkbox:where(:enabled):not(:checked):is(:hover, [data-hover="true"]) {
   background-color: var(--btn-primary-outline-state-hover);
   border-color: var(--checkbox-local-hover-border-color);
 }
 
-/* Hover state pour le checkbox COCHÉ */
 .checkbox:where(:enabled):checked:is(:hover, [data-hover="true"]) {
   background-color: var(--checkbox-local-hover-color);
   border-color: var(--checkbox-local-hover-color);
 }
 
-/* Coche (blanche ou inverse) */
-.checkbox::after {
+.checkbox::before {
   content: "";
   position: absolute;
   top: 2px;
@@ -79,24 +77,19 @@
   transition: opacity 0.2s;
 }
 
-.checkbox:checked::after {
+.checkbox:checked::before {
   opacity: 1;
 }
 
-/* Focus state */
 .checkbox:is(:focus-visible, [data-focus-visible="true"]) {
-  --checkbox-local-focus-ring-color: var(--checkbox-local-border-color);
-  outline: var(--checkbox-local-focus-ring-width) solid var(--checkbox-local-focus-ring-color);
-  outline-offset: 2px;
+  --checkbox-local-focus-ring-color: var(--btn-fill-state-focus); /* Noir */
 }
 
-/* Disabled state */
 .checkbox:is(:disabled, [data-disabled="true"]) {
   cursor: not-allowed;
   opacity: 0.6;
 }
 
-/* Label styles */
 .checkbox_label {
   font-family: inherit;
   font-size: inherit;
