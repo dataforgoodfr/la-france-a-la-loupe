@@ -1,0 +1,81 @@
+:root {
+  --checkbox-size: 20px;
+  --checkbox-border-width: 2px;
+  --checkbox-border-radius: 4px;
+
+  /* Couleurs alignées sur le bouton primary */
+  --checkbox-local-background-color: var(--color-white);
+  --checkbox-local-border-color: var(--btn-primary-color-border);
+  --checkbox-local-checked-background-color: var(--btn-primary-color-fill);
+  --checkbox-local-checkmark-color: var(--btn-primary-color-icon);
+  --checkbox-local-hover-color: var(--btn-primary-outline-state-hover);
+  --checkbox-local-focus-ring-color: transparent;
+  --checkbox-local-focus-ring-width: 2px;
+}
+
+.checkbox {
+  /* Base styles */
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
+  border-radius: var(--checkbox-border-radius);
+  border: var(--checkbox-border-width) solid var(--checkbox-local-border-color);
+  background-color: var(--checkbox-local-background-color);
+  appearance: none;
+  cursor: pointer;
+  position: relative;
+  outline: none;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+/* Style quand la case est cochée */
+.checkbox:checked {
+  background-color: var(--checkbox-local-checked-background-color);
+  border-color: var(--checkbox-local-checked-background-color);
+}
+
+/* Coche (blanche ou inverse) */
+.checkbox::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  width: 5px;
+  height: 10px;
+  border: solid var(--checkbox-local-checkmark-color);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.checkbox:checked::after {
+  opacity: 1;
+}
+
+/* Hover state */
+.checkbox:where(:enabled):is(:hover, [data-hover="true"]) {
+  --checkbox-local-border-color: var(--checkbox-local-hover-color);
+}
+
+/* Focus state */
+.checkbox:is(:focus-visible, [data-focus-visible="true"]) {
+  --checkbox-local-focus-ring-color: var(--checkbox-local-border-color);
+  outline: var(--checkbox-local-focus-ring-width) solid var(--checkbox-local-focus-ring-color);
+  outline-offset: 2px;
+}
+
+/* Disabled state */
+.checkbox:is(:disabled, [data-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Label styles */
+.checkbox_label {
+  font-family: inherit;
+  font-size: inherit;
+  cursor: pointer;
+  user-select: none;
+}

@@ -1,0 +1,68 @@
+---
+import { Checkbox } from "../../components/system/checkbox";
+import { Title } from "../../components/system/typography";
+import Layout from "../../layouts/Layout.astro";
+
+// États à tester
+const states = ["default", "hover", "disabled", "focus"] as const;
+---
+
+<style>
+  .grid {
+    display: grid;
+    gap: var(--space-16);
+    padding: var(--space-16);
+    justify-items: start;
+    grid-template-columns: repeat(4, auto);
+    justify-content: center;
+    align-content: center;
+  }
+
+  .checkbox_group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    align-items: flex-start;
+  }
+
+  .checkbox_item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+</style>
+
+<Layout>
+  <div>
+    <p>Page temporaire pour tester les états du Checkbox</p>
+    <Title level="h2" style={{ textAlign: "center" }}>
+      Checkbox (Primary)
+    </Title>
+
+    <div class="grid">
+      {states.map((state) => (
+        <div class="checkbox_item">
+          <Title level="h3" style={{ textAlign: "center" }}>
+            {state}
+          </Title>
+          <div class="checkbox_group">
+            <Checkbox
+              label="Option 1"
+              data-hover={state === "hover"}
+              disabled={state === "disabled"}
+              data-focus-visible={state === "focus"}
+              defaultChecked={true}
+            />
+            <Checkbox
+              label="Option 2 (non cochée)"
+              data-hover={state === "hover"}
+              disabled={state === "disabled"}
+              data-focus-visible={state === "focus"}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</Layout>
