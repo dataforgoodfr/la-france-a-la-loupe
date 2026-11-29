@@ -5,7 +5,6 @@
   --checkbox-border-radius-radio: 50%;
   --checkbox-gap: 8px;
 
-  /* Couleurs alignées sur le bouton primary */
   --checkbox-local-background-color: var(--color-white);
   --checkbox-local-border-color: var(--btn-primary-color-border);
   --checkbox-local-checked-background-color: var(--btn-primary-color-fill);
@@ -15,7 +14,6 @@
   --checkbox-local-focus-ring-width: 2px;
 }
 
-/* Conteneur pour aligner l'input et le label */
 .checkbox_container {
   display: inline-flex;
   align-items: center;
@@ -23,7 +21,6 @@
   cursor: pointer;
 }
 
-/* Styles communs à checkbox et radio */
 .checkbox {
   width: var(--checkbox-size);
   height: var(--checkbox-size);
@@ -39,17 +36,14 @@
   flex-shrink: 0;
 }
 
-/* Style spécifique pour les checkbox (carré) */
 .checkbox_type_checkbox {
   border-radius: var(--checkbox-border-radius-checkbox);
 }
 
-/* Style spécifique pour les radio (rond) */
 .checkbox_type_radio {
   border-radius: var(--checkbox-border-radius-radio);
 }
 
-/* Pseudo-élément pour le contour de focus */
 .checkbox::after {
   content: "";
   position: absolute;
@@ -61,17 +55,14 @@
   pointer-events: none;
 }
 
-/* Style quand l'input est coché (commun aux deux types) */
 .checkbox:checked {
   border-color: var(--checkbox-local-checked-background-color);
 }
 
-/* Style spécifique pour les checkbox cochés */
 .checkbox_type_checkbox:checked {
   background-color: var(--checkbox-local-checked-background-color);
 }
 
-/* Coche pour les checkbox */
 .checkbox_type_checkbox::before {
   content: "";
   position: absolute;
@@ -90,7 +81,6 @@
   opacity: 1;
 }
 
-/* Cercle intérieur pour les radio */
 .checkbox_type_radio::before {
   content: "";
   position: absolute;
@@ -109,35 +99,29 @@
   opacity: 1;
 }
 
-/* Hover state pour les inputs NON cochés */
 .checkbox:where(:enabled):not(:checked):is(:hover, [data-hover="true"]) {
   background-color: var(--btn-primary-outline-state-hover);
 }
 
-/* Hover state pour les inputs COCHÉS (checkbox) */
 .checkbox_type_checkbox:where(:enabled):checked:is(:hover, [data-hover="true"]) {
   background-color: var(--checkbox-local-hover-color);
   border-color: var(--checkbox-local-hover-color);
 }
 
-/* Hover state pour les inputs COCHÉS (radio) */
 .checkbox_type_radio:where(:enabled):checked:is(:hover, [data-hover="true"]) {
   background-color: var(--checkbox-local-hover-color);
   border-color: var(--checkbox-local-hover-color);
 }
 
-/* Focus state */
 .checkbox:is(:focus-visible, [data-focus-visible="true"]) {
   --checkbox-local-focus-ring-color: var(--btn-fill-state-focus);
 }
 
-/* Disabled state */
 .checkbox:is(:disabled, [data-disabled="true"]) {
   cursor: not-allowed;
   opacity: 0.6;
 }
 
-/* Label styles */
 .checkbox_label {
   font-family: inherit;
   font-size: inherit;
