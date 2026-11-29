@@ -122,7 +122,8 @@
 
 /* Hover state pour les inputs COCHÉS (radio) */
 .checkbox_type_radio:where(:enabled):checked:is(:hover, [data-hover="true"]) {
-  /* Pas de changement de fond pour les radios cochés */
+  background-color: var(--checkbox-local-hover-color);
+  border-color: var(--checkbox-local-hover-color);
 }
 
 /* Focus state */
