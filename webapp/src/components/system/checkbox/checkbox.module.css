@@ -2,6 +2,7 @@
   --checkbox-size: 20px;
   --checkbox-border-width: 2px;
   --checkbox-border-radius: 4px;
+  --checkbox-gap: 8px;
 
   /* Couleurs alignées sur le bouton primary */
   --checkbox-local-background-color: var(--color-white);
@@ -11,6 +12,13 @@
   --checkbox-local-hover-color: var(--btn-primary-outline-state-hover);
   --checkbox-local-focus-ring-color: transparent;
   --checkbox-local-focus-ring-width: 2px;
+}
+
+.checkbox_container {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--checkbox-gap);
+  cursor: pointer;
 }
 
 .checkbox {
@@ -27,6 +35,7 @@
   transition:
     background-color 0.2s,
     border-color 0.2s;
+  flex-shrink: 0;
 }
 
 /* Style quand la case est cochée */
@@ -78,4 +87,5 @@
   font-size: inherit;
   cursor: pointer;
   user-select: none;
+  line-height: 1;
 }
