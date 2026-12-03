@@ -1,0 +1,209 @@
+.input {
+  --input-local-fill-color: var(--input-color-fill);
+  --input-local-border-color: var(--input-color-border);
+  --input-local-label-color: var(--input-color-label);
+  --input-local-helper-color: var(--input-color-helper);
+  --input-local-placeholder-color: var(--input-color-placeholder);
+  --input-local-empty-color: var(--input-color-text);
+  --input-local-action-color: var(--input-color-placeholder);
+  --input-local-label-font-size: var(--input-typography-label-font-size);
+  --input-local-label-line-height: var(--input-space-stacked-line-height);
+  --input-local-label-space: var(--input-space-stacked-line-height);
+  --input-local-label-shift: 0rem;
+  --input-local-value-line-height: calc(var(--input-typography-font-size) * 1.5);
+  --input-local-padding-x: var(--input-space-stacked-padding-x);
+  --input-local-padding-y: var(--input-space-stacked-padding-y);
+  --input-local-shape-mix: transparent 0%;
+  --input-local-content-mix: transparent 0%;
+  --input-local-transition: 0s;
+
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-family: var(--input-typography-font-family);
+}
+
+.input_field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--input-space-gap);
+  padding: var(--input-local-padding-y) var(--input-local-padding-x);
+  border-radius: var(--input-shape-radius);
+  background-color: var(--input-local-fill-color);
+  transition: padding var(--input-local-transition);
+}
+
+.input_field::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-width: var(--input-shape-border-width);
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--input-local-shape-mix), var(--input-local-border-color));
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.input_content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.input_label {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  font-size: var(--input-local-label-font-size);
+  font-weight: 400;
+  line-height: var(--input-local-label-line-height);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: color-mix(in srgb, var(--input-local-shape-mix), var(--input-local-label-color));
+  pointer-events: none;
+  transition:
+    font-size var(--input-local-transition),
+    line-height var(--input-local-transition),
+    color var(--input-local-transition);
+}
+
+.input_control {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: var(--input-local-label-space) 0 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--input-typography-font-size);
+  font-weight: 500;
+  line-height: var(--input-local-value-line-height);
+  color: color-mix(in srgb, var(--input-local-content-mix), var(--input-color-text));
+  transition:
+    padding var(--input-local-transition),
+    line-height var(--input-local-transition),
+    color var(--input-local-transition);
+}
+
+.input_control::placeholder {
+  font-weight: 400;
+  color: var(--input-local-placeholder-color);
+  opacity: 1;
+}
+
+.input_control[data-empty="true"] {
+  color: var(--input-local-empty-color);
+}
+
+.input_control_multiline {
+  margin-top: var(--input-local-label-space);
+  padding: 0;
+  resize: none;
+}
+
+.input_control_multiline + .input_label {
+  top: var(--input-local-label-shift);
+  transition:
+    top var(--input-local-transition),
+    font-size var(--input-local-transition),
+    line-height var(--input-local-transition),
+    color var(--input-local-transition);
+}
+
+.input_slot {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--input-space-gap);
+  color: color-mix(in srgb, var(--input-local-content-mix), var(--input-color-icon));
+}
+
+.input_slot svg {
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.input_helper {
+  margin: 0;
+  font-size: var(--input-typography-label-font-size);
+  font-weight: 400;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--input-local-content-mix), var(--input-local-helper-color));
+}
+
+.input:where(
+  :not([data-focus="true"]):has(
+    .input_control:is(:placeholder-shown, [data-empty="true"]):not(:focus)
+  )
+) {
+  --input-local-label-color: var(--input-color-placeholder);
+  --input-local-placeholder-color: transparent;
+  --input-local-empty-color: transparent;
+  --input-local-label-font-size: var(--input-typography-font-size);
+  --input-local-label-line-height: 1.25rem;
+  --input-local-label-space: 0rem;
+  --input-local-label-shift: calc(
+    var(--input-space-simple-padding-y) - var(--input-space-stacked-padding-y)
+  );
+  --input-local-value-line-height: 1.25rem;
+  --input-local-padding-x: var(--input-space-simple-padding-x);
+  --input-local-padding-y: var(--input-space-simple-padding-y);
+}
+
+.input:has(.input_control_multiline) {
+  --input-local-label-space: var(--input-space-stacked-line-height);
+  --input-local-value-line-height: calc(var(--input-typography-font-size) * 1.5);
+  --input-local-padding-x: var(--input-space-stacked-padding-x);
+  --input-local-padding-y: var(--input-space-stacked-padding-y);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .input {
+    --input-local-transition: 150ms ease-out;
+  }
+}
+
+.input:where(:has(.input_field:hover), [data-hover="true"]) {
+  /* Same amount as --input-state-hover */
+  --input-local-shape-mix: black 30%;
+}
+
+/* --input-shape-focus-width and --input-space-focus-offset are not used: Figma shows focus as a border colour change only */
+.input:where(:has(.input_field:focus-within), [data-focus="true"]) {
+  --input-local-border-color: var(--input-state-focus);
+  --input-local-helper-color: var(--input-state-focus);
+  --input-local-action-color: var(--input-color-icon);
+  --input-local-shape-mix: transparent 0%;
+}
+
+.input_sentiment_success {
+  /* Primitive bound in Figma, to replace once a semantic input token exists */
+  --input-local-fill-color: var(--color-mint-50);
+  --input-local-border-color: var(--input-state-success);
+  --input-local-helper-color: var(--input-state-success);
+  --input-local-shape-mix: transparent 0%;
+}
+
+.input_sentiment_error {
+  /* Primitive bound in Figma, to replace once a semantic input token exists */
+  --input-local-fill-color: var(--color-raspberry-50);
+  --input-local-border-color: var(--input-state-error);
+  --input-local-helper-color: var(--input-state-error);
+  --input-local-shape-mix: transparent 0%;
+}
+
+.input:where(:has(.input_control:disabled)) {
+  /* Same amount as --input-state-disabled */
+  --input-local-shape-mix: white 35%;
+  --input-local-content-mix: white 35%;
+}
+
+.input:where(:has(.input_control:disabled)) :is(.input_field, .input_control) {
+  cursor: not-allowed;
+}
