@@ -57,7 +57,7 @@ export function InputRoot({
   );
 }
 
-function useControl(id: string | undefined, describedBy: string | undefined) {
+export function useControl(id: string | undefined, describedBy: string | undefined) {
   const context = useContext(InputContext);
   if (!context) {
     throw new Error("InputPrimitive.Control must be used inside InputPrimitive.Root");

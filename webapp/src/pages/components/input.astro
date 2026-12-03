@@ -18,6 +18,10 @@ const states = [
   { key: "error", legend: "Error", filled: true },
   { key: "disabled", legend: "Disabled", filled: false },
 ] as const;
+const fileVariants = [
+  { key: "inline", title: "Fichier (en ligne)" },
+  { key: "area", title: "Fichier (zone)" },
+] as const;
 ---
 
 <Layout>
@@ -62,6 +66,31 @@ const states = [
         </div>
       </section>
     ))}
+    {fileVariants.map((variant) => (
+      <section class="p-4">
+        <Title level="h2" style={{ textAlign: "center" }}>
+          {variant.title}
+        </Title>
+        <div class="flex flex-wrap justify-center gap-4 p-2">
+          {states.map((state) => (
+            <figure class="flex w-70 flex-col gap-2">
+              <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+                {state.legend}
+              </figcaption>
+              <Input.File
+                variant={variant.key}
+                label="Label"
+                helper="Helper text"
+                sentiment={state.key === "success" || state.key === "error" ? state.key : "neutral"}
+                disabled={state.key === "disabled"}
+                data-hover={state.key === "hover"}
+                data-focus={state.key === "focus"}
+              />
+            </figure>
+          ))}
+        </div>
+      </section>
+    ))}
     <section class="p-4">
       <Title level="h2" style={{ textAlign: "center" }}>
         Interactif
@@ -102,6 +131,29 @@ const states = [
             Sans texte d'aide
           </figcaption>
           <Input.Text label="Label" />
+        </figure>
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Fichier (en ligne)
+          </figcaption>
+          <Input.File
+            client:load
+            label="Justificatif"
+            helper="PDF ou image"
+            accept=".pdf,image/*"
+          />
+        </figure>
+        <figure class="flex w-70 flex-col gap-2">
+          <figcaption class="text-xs font-(family-name:--font-family-text) text-(--color-text-secondary)">
+            Fichier (zone)
+          </figcaption>
+          <Input.File
+            client:load
+            variant="area"
+            label="Pièces jointes"
+            helper="Plusieurs fichiers possibles"
+            multiple
+          />
         </figure>
       </div>
     </section>
