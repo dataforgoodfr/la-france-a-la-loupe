@@ -15,6 +15,7 @@ def _(mo):
     - **Lien** :
     - **Table** :
     - **Champ** :
+    - **Licence** :
     """)
 
 
@@ -32,8 +33,10 @@ def _():
 
 @app.cell
 def _(mo, pl):
-    # À ADAPTER : nom du dossier de la table (dans data/dev/lake/sante)
-    dossier_table = "medecins_rpps_2012_2026_effectifs"
+    # ATTENTION : mettre le nom du dossier de la table (dans data/dev/lake/sante) ;
+    # si la source n'est pas dans le lake, lire le fichier téléchargé
+    # avec pl.read_parquet(chemin_du_fichier)
+    dossier_table = ""
 
     # Chemin vers le lake, à partir du dossier du notebook
     chemin_lake = mo.notebook_dir() / "../../data/dev/lake/sante"
@@ -53,7 +56,7 @@ def _(mo):
 
 
 @app.cell
-def _(mo, table):
+def _(mo, pl, table):
     # mo.vstack affiche plusieurs éléments les uns sous les autres
     mo.vstack(
         [
@@ -68,8 +71,8 @@ def _(mo, table):
                 page_size=10,
                 selection=None,
             ),
-            # Aperçu des 10 premières lignes
-            table.head(10),
+            # Aperçu des 10 premières lignes (nombres à virgule arrondis à 2 chiffres)
+            table.head(10).with_columns(pl.col(pl.Float64).round(2)),
         ]
     )
 
@@ -97,12 +100,15 @@ def _(pl, table):
 
 
 @app.cell
-def _(cs, table):
-    # Part des valeurs égales à 0 (en %) : nombre de zéros / nombre total de cases de nombres
+def _(cs, mo, pl, table):
+    # Zéros dans chaque colonne de nombres : nombre, puis part (en %)
     valeurs = table.select(cs.numeric())
-    nb_zeros = (valeurs == 0).sum().sum_horizontal()[0]
-    nb_cases = valeurs.height * valeurs.width
-    round(nb_zeros / nb_cases * 100, 1)
+    mo.vstack(
+        [
+            valeurs.select((pl.all() == 0).sum()),
+            valeurs.select(((pl.all() == 0).mean() * 100).round(1)),
+        ]
+    )
 
 
 @app.cell(hide_code=True)
@@ -110,7 +116,7 @@ def _(mo):
     mo.md(r"""
     **Constat** :
 
-    ### 2.3 Fiche d'identité des colonnes
+    ### 2.3 Valeurs possibles de chaque colonne
     """)
 
 
@@ -149,6 +155,7 @@ def _(mo):
 @app.cell
 def _(mo, pl, table):
     # La clé : les colonnes texte, qui décrivent une ligne (les découpages)
+    # ATTENTION : une colonne de valeurs peut aussi être en texte ; dans ce cas, écrire la clé à la main
     cle = table.select(pl.col(pl.String)).columns
 
     # Une ligne en double = deux lignes identiques ; une clé en double = deux lignes
@@ -158,7 +165,6 @@ def _(mo, pl, table):
     - Lignes en double : **{table.is_duplicated().sum()}**
     - Clés en double : **{table.select(cle).is_duplicated().sum()}**
     """)
-    return (cle,)
 
 
 @app.cell(hide_code=True)
@@ -172,43 +178,26 @@ def _(mo):
 
 @app.cell
 def _(cs, table):
-    # Nombre de valeurs négatives dans chaque colonne de nombres (on attend 0)
+    # Nombre de valeurs négatives dans chaque colonne de nombres
     table.select((cs.numeric() < 0).sum())
 
 
 @app.cell
-def _(cle, mo, pl, table):
-    # Vérifier qu'une ligne de total est bien égale à la somme du détail.
-    # Le contrôle est écrit une fois dans une fonction, puis appliqué à chaque colonne.
-    # À ADAPTER : la colonne de valeurs
-    colonne_valeur = "effectif_2026"
+def _(mo, pl, table):
+    # Vérifier qu'une ligne de total est égale à la somme de son détail
+    # ATTENTION : remplir les 4 lignes ci-dessous ; pour un autre total, copier la cellule
+    # (les noms qui commencent par _ restent propres à la cellule, la copie ne gêne pas)
+    _totaux = table.filter()  # lignes de total
+    _detail = table.filter()  # lignes de détail
+    _cles = []  # colonnes qui relient un total à son détail
+    _valeur = ""  # colonne de valeurs
 
-    def controle_total(colonne_testee, valeur_total, lignes):
-        # Les autres colonnes de la clé servent à associer chaque total à son détail
-        autres_colonnes = [c for c in cle if c != colonne_testee]
-
-        # D'un côté, les lignes de total
-        totaux = lignes.filter(pl.col(colonne_testee) == valeur_total).select(
-            autres_colonnes + [colonne_valeur]
-        )
-        # De l'autre, la somme des lignes de détail
-        sommes = (
-            lignes.filter(pl.col(colonne_testee) != valeur_total)
-            .group_by(autres_colonnes)
-            .agg(pl.col(colonne_valeur).sum().alias("somme_detail"))
-        )
-        # On met les deux côte à côte et on compte les lignes où ils sont différents
-        comparaison = totaux.join(sommes, on=autres_colonnes)
-        ecarts = comparaison.filter(pl.col(colonne_valeur) != pl.col("somme_detail"))
-        return f"| {colonne_testee} | {valeur_total} | {comparaison.height:,} | **{ecarts.height}** |"
-
-    # À ADAPTER : une ligne par colonne qui a un total (colonne, valeur de total, lignes)
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
     mo.md(
-        "| Colonne | Valeur de total | Combinaisons comparées | Écarts |\n"
-        "|---|---|---|---|\n"
-        + controle_total("sexe", "0-Ensemble", table)
-        + "\n"
-        + controle_total("tranche_age", "00-Ensemble", table)
+        f"Combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -222,24 +211,15 @@ def _(mo):
 
 
 @app.cell
-def _(cs, mo, pl, table):
-    # Garder la ligne où chaque colonne de découpage est à sa valeur de total
-    # À ADAPTER : une condition par colonne de découpage (valeurs de total : voir 2.3)
-    ligne_total = table.filter(
-        pl.col("territoire") == "0-France entière",
-        pl.col("specialites_agregees") == "00-Ensemble",
-        pl.col("specialites") == "00-Ensemble",
-        pl.col("exercice") == "0-Ensemble",
-        pl.col("tranche_age") == "00-Ensemble",
-        pl.col("sexe") == "0-Ensemble",
-    )
-
-    # Passer les colonnes d'années en lignes (une ligne par année),
-    # puis calculer l'écart avec l'année précédente
+def _(mo, pl, table):
+    # Évolution du total d'une année à l'autre
+    # ATTENTION : remplir le filtre de la ligne de total de chaque année, et les noms
+    # des colonnes "annee" et "valeur" ; si les années sont en colonnes, les passer
+    # d'abord en lignes avec .unpivot
     evolution = (
-        ligne_total.select(cs.numeric())
-        .unpivot(variable_name="annee", value_name="valeur")
-        .with_columns(variation=pl.col("valeur").diff())
+        table.filter()
+        .sort("annee")
+        .select("annee", "valeur", variation=pl.col("valeur").diff())
     )
     mo.ui.table(evolution, page_size=20, selection=None)
     return (evolution,)
@@ -256,12 +236,12 @@ def _(mo):
 
 @app.cell
 def _(mo, table):
-    # Liste des valeurs de la colonne géographique, pour vérifier le format des codes
-    # À ADAPTER : nom de la colonne géographique
-    colonne_geo = "departement"
+    # Liste des codes d'une colonne géographique, pour vérifier leur format
+    # ATTENTION : mettre le nom de la colonne ; pour une autre colonne, copier la cellule
+    _colonne_geo = ""
 
     mo.ui.table(
-        table.select(colonne_geo).unique().sort(colonne_geo),
+        table.select(_colonne_geo).unique().sort(_colonne_geo),
         page_size=10,
         selection=None,
     )
