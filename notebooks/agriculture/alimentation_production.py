@@ -44,8 +44,15 @@ def _(mo):
 
 @app.cell
 def _(DATA_DIR, pd):
-    conso = pd.read_csv(DATA_DIR / "conso_menages_par_produit/DD_CNA_CONSO_MENAGES_PRODUITS_data.csv",sep=";")
-    metadata = pd.read_csv(DATA_DIR / "conso_menages_par_produit/DD_CNA_CONSO_MENAGES_PRODUITS_metadata.csv",sep=";")
+    conso = pd.read_csv(
+        DATA_DIR / "conso_menages_par_produit/DD_CNA_CONSO_MENAGES_PRODUITS_data.csv",
+        sep=";",
+    )
+    metadata = pd.read_csv(
+        DATA_DIR
+        / "conso_menages_par_produit/DD_CNA_CONSO_MENAGES_PRODUITS_metadata.csv",
+        sep=";",
+    )
     return conso, metadata
 
 
@@ -91,38 +98,53 @@ def _(mo):
 
 @app.cell
 def _(DATA_DIR, pd):
-    biodechets_dep = pd.read_csv(DATA_DIR / "nombre_habitants_solution_biodechets/nombre-dhabitants-disposant-dune-solution-de-tri-a-la-source-des-biodechets-departement.csv")
+    biodechets_dep = pd.read_csv(
+        DATA_DIR
+        / "nombre_habitants_solution_biodechets/nombre-dhabitants-disposant-dune-solution-de-tri-a-la-source-des-biodechets-departement.csv"
+    )
 
     population_dep = pd.read_excel(
         DATA_DIR / "population_2025-01-01/estim-pop-dep-sexe-gca-1975-2025.xlsx",
         sheet_name="2025",
-        skiprows=4
+        skiprows=4,
     )
 
-    population_dep = population_dep[["Unnamed: 0","Unnamed: 1","Total"]].rename(columns={
-        "Unnamed: 0":"geocode_departement",
-        "Unnamed: 1":"libelle_departement",
-        "Total": "population"
-    }).dropna(subset="libelle_departement")
+    population_dep = (
+        population_dep[["Unnamed: 0", "Unnamed: 1", "Total"]]
+        .rename(
+            columns={
+                "Unnamed: 0": "geocode_departement",
+                "Unnamed: 1": "libelle_departement",
+                "Total": "population",
+            }
+        )
+        .dropna(subset="libelle_departement")
+    )
 
-    population_dep["geocode_departement"] = population_dep["geocode_departement"].astype(str)
+    population_dep["geocode_departement"] = population_dep[
+        "geocode_departement"
+    ].astype(str)
     return biodechets_dep, population_dep
 
 
 @app.cell
 def _(DATA_DIR, pd):
-    biodechets_reg = pd.read_csv(DATA_DIR / "nombre_habitants_solution_biodechets/nombre-dhabitants-disposant-dune-solution-de-tri-a-la-source-des-biodechets-region.csv")
+    biodechets_reg = pd.read_csv(
+        DATA_DIR
+        / "nombre_habitants_solution_biodechets/nombre-dhabitants-disposant-dune-solution-de-tri-a-la-source-des-biodechets-region.csv"
+    )
 
     population_reg = pd.read_excel(
         DATA_DIR / "population_2025-01-01/estim-pop-nreg-sexe-gca-1975-2025.xlsx",
         sheet_name="2025",
-        skiprows=4
+        skiprows=4,
     )
 
-    population_reg = population_reg[["Unnamed: 0","Total"]].rename(columns={
-        "Unnamed: 0":"libelle_region",
-        "Total": "population"
-    }).dropna(subset="libelle_region")
+    population_reg = (
+        population_reg[["Unnamed: 0", "Total"]]
+        .rename(columns={"Unnamed: 0": "libelle_region", "Total": "population"})
+        .dropna(subset="libelle_region")
+    )
 
     population_reg["libelle_region"] = population_reg["libelle_region"].astype(str)
     return biodechets_reg, population_reg
@@ -135,7 +157,7 @@ def _(biodechets_dep, pd, population_dep):
         population_dep,
         on="geocode_departement",
         how="left",
-        validate="1:1"
+        validate="1:1",
     )
 
     merged_dep["ratio"] = merged_dep["valeur"] / merged_dep["population"] * 100
@@ -147,11 +169,7 @@ def _(biodechets_dep, pd, population_dep):
 @app.cell
 def _(biodechets_reg, pd, population_reg):
     merged_reg = pd.merge(
-        biodechets_reg,
-        population_reg,
-        on="libelle_region",
-        how="left",
-        validate="1:1"
+        biodechets_reg, population_reg, on="libelle_region", how="left", validate="1:1"
     )
 
     merged_reg["ratio"] = merged_reg["valeur"] / merged_reg["population"] * 100
@@ -178,13 +196,10 @@ def _(dep_geojson, merged_dep, px):
         color="ratio",
         hover_name="libelle_departement_x",
         hover_data={"ratio": True},
-        title="Taux de la population ayant accès à une solution de tri à la source des biodéchets par département"
+        title="Taux de la population ayant accès à une solution de tri à la source des biodéchets par département",
     )
 
-    fig.update_geos(
-        fitbounds="locations",
-        visible=False
-    )
+    fig.update_geos(fitbounds="locations", visible=False)
 
     fig.show()
     return
