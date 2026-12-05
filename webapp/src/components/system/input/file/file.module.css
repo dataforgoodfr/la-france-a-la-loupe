@@ -1,0 +1,173 @@
+.input_file {
+  /* CSS dashed borders cannot set the dash length: the Root border is replaced by .input_file_border */
+  --input-local-border-style: none;
+  --input-local-dash-length: 0.5rem;
+  --input-local-padding-y: var(--input-space-simple-padding-y);
+  --input-local-empty-label-color: var(--input-color-placeholder);
+}
+
+/* Solid border masked into dashes, one mask layer for the top and bottom edges, one for the sides */
+/* Each tile is half a gap, a dash, half a gap; `space` spreads the tiles so every edge starts and ends on a dash like in Figma */
+/* The tiles run inside the content box, inset by the radius minus one dash so the first dash sits where Figma draws it */
+.input_file_border {
+  --input-local-dash-inset: calc(var(--input-shape-radius) - var(--input-local-dash-length));
+
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--input-local-dash-inset) - var(--input-shape-border-width));
+  border: var(--input-shape-border-width) solid
+    color-mix(in srgb, var(--input-local-shape-mix), var(--input-local-border-color));
+  border-radius: inherit;
+  pointer-events: none;
+  mask:
+    linear-gradient(to right, transparent 25%, black 25% 75%, transparent 75%) 0
+      calc(-1 * var(--input-local-dash-inset)) / calc(var(--input-local-dash-length) * 2)
+      calc(100% + 2 * var(--input-local-dash-inset)) space no-repeat content-box border-box,
+    linear-gradient(to bottom, transparent 25%, black 25% 75%, transparent 75%)
+      calc(-1 * var(--input-local-dash-inset)) 0 / calc(100% + 2 * var(--input-local-dash-inset))
+      calc(var(--input-local-dash-length) * 2) no-repeat space content-box border-box;
+}
+
+/* The native input covers the whole field so click, keyboard and file drop keep working */
+.input_file_control {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.input_file_control::file-selector-button {
+  cursor: pointer;
+}
+
+.input_file_control:disabled,
+.input_file_control:disabled::file-selector-button {
+  cursor: not-allowed;
+}
+
+.input_file_content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.input_file_label,
+.input_file_value {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.input_file_label {
+  font-size: var(--input-typography-label-font-size);
+  font-weight: 400;
+  line-height: var(--input-space-stacked-line-height);
+  color: color-mix(in srgb, var(--input-local-shape-mix), var(--input-local-label-color));
+  /* Label size and value height move with the Root padding so the field keeps its height when a file is picked */
+  transition:
+    font-size var(--input-local-transition),
+    line-height var(--input-local-transition),
+    color var(--input-local-transition);
+}
+
+.input_file_value {
+  font-size: var(--input-typography-font-size);
+  font-weight: 500;
+  line-height: 1.5;
+  height: calc(var(--input-typography-font-size) * 1.5);
+  color: color-mix(in srgb, var(--input-local-content-mix), var(--input-color-text));
+  transition:
+    height var(--input-local-transition),
+    color var(--input-local-transition);
+}
+
+/* Without a file the label stands in as the placeholder */
+.input_file:has(.input_file_control[data-empty="true"]) {
+  --input-local-label-color: var(--input-local-empty-label-color);
+}
+
+.input_file:has(.input_file_control[data-empty="true"]) .input_file_label {
+  font-size: var(--input-typography-font-size);
+  line-height: 1.5;
+}
+
+.input_file:has(.input_file_control[data-empty="true"]) .input_file_value {
+  height: 0;
+}
+
+.input_file_variant_area:has(.input_file_control[data-empty="true"]) .input_file_value {
+  display: none;
+}
+
+/* Once a file is picked the area shows its name instead of the label, kept for screen readers */
+.input_file_variant_area:has(.input_file_control:not([data-empty="true"])) .input_file_label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.input_file_variant_area {
+  --input-local-padding-y: var(--input-space-stacked-padding-y);
+}
+
+.input_file_variant_inline:has(.input_file_control[data-empty="true"]) .input_file_label {
+  line-height: 1.25rem;
+}
+
+.input_file_variant_inline:has(.input_file_control:not([data-empty="true"])) {
+  --input-local-padding-y: var(--input-space-stacked-padding-y);
+}
+
+.input_file_variant_area .input_file_content {
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  /* Same height as Input.Textarea: its label line and 3 default rows */
+  min-height: calc(
+    var(--input-space-stacked-line-height) + 3 * var(--input-typography-font-size) * 1.5
+  );
+}
+
+.input_file_variant_area :is(.input_file_label, .input_file_value) {
+  max-width: 100%;
+}
+
+.input_file_icon {
+  flex-shrink: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  background-color: currentColor;
+  color: color-mix(in srgb, var(--input-local-content-mix), var(--input-color-icon));
+  mask: url("./download.svg") center / contain no-repeat;
+}
+
+.input_file:where(:has(.input_file_control:focus), [data-focus="true"]) {
+  --input-local-empty-label-color: var(--input-color-text);
+}
+
+.input_file_sentiment_neutral:where(:has(.input_file_control:focus), [data-focus="true"]) {
+  --input-local-helper-color: var(--input-color-helper);
+}
+
+.input_file_variant_area.input_file_sentiment_success {
+  --input-local-helper-color: var(--input-color-success-text);
+}
+
+.input_file_variant_area.input_file_sentiment_error {
+  --input-local-helper-color: var(--input-color-error-text);
+}
+
+.input_file:where(:has(.input_file_control:disabled)) {
+  /* Same amount as --input-state-disabled */
+  --input-local-shape-mix: white 35%;
+  --input-local-content-mix: white 35%;
+}

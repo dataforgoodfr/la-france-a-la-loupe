@@ -1,6 +1,7 @@
 .input {
   --input-local-fill-color: var(--input-color-fill);
   --input-local-border-color: var(--input-color-border);
+  --input-local-border-style: solid;
   --input-local-label-color: var(--input-color-label);
   --input-local-helper-color: var(--input-color-helper);
   --input-local-placeholder-color: var(--input-color-placeholder);
@@ -39,7 +40,7 @@
   position: absolute;
   inset: 0;
   border-width: var(--input-shape-border-width);
-  border-style: solid;
+  border-style: var(--input-local-border-style);
   border-color: color-mix(in srgb, var(--input-local-shape-mix), var(--input-local-border-color));
   border-radius: inherit;
   pointer-events: none;
