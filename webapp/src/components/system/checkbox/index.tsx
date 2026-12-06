@@ -13,7 +13,7 @@ export interface CheckboxProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export function Checkbox({ type = "checkbox", label, className, ...htmlProps }: CheckboxProps) {
   return (
-    <label className={styles.checkbox_container}>
+    <label className={styles.checkbox_container} data-disabled={htmlProps.disabled}>
       <input
         type={type}
         className={clsx(styles.checkbox, styles[`checkbox_type_${type}`], className)}
