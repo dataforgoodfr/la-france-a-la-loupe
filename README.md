@@ -7,20 +7,36 @@ Une collaboration Data For Good et The Conversation.
 Ce guide explique comment récupérer le projet en local et contribuer au code.
 Note : vous aurez besoin d'utiliser le terminal.
 
+## Trouble shooting
+
+Les erreurs les plus fréquentes et leurs solutions sont indiquées dans [TROUBLE_SHOOTING.md](TROUBLE_SHOOTING.md).
+
 ## Prérequis
 
 Vous aurez besoin des outils suivants :
 
-- Git : https://git-scm.com/install/
-- VS Code (ou un autre éditeur de code) : https://code.visualstudio.com/
-- python >= 3.12
+- Git
+- VS Code (ou un autre éditeur de code)
+- Rust
+- Python >= 3.12
 - uv
-- geoparquet-io
-- just
-- pre-commit
-- tox
+- Docker (si vous voulez utiliser le serveur S3 en local)
 
 ## Installation des prérequis
+
+Note : si vous utilisez Linux, privilégiez votre gestionnaire de paquet pour l'installation des dépendances.
+
+- Télécharger et installer Git :
+
+[Installation de Git](https://git-scm.com/install/)
+
+- Télécharger et installer VS Code :
+
+[Installation de VS Code](https://code.visualstudio.com/)
+
+- Télécharger et installer Rust :
+
+[Installation de Rust](https://rustup.rs/)
 
 - Télécharger et installer Python :
 
@@ -38,19 +54,14 @@ uv tool update-shell
 
 Puis fermer et redémarrer votre terminal.
 
-- Pour installer geoparquet-io, just, pre-commit et tox :
+- Télécharger et installer Docker :
 
-```bash
-uv tool install geoparquet-io
-uv tool install just
-uv tool install pre-commit
-uv tool install tox
-```
+[Installation de Docker](https://docs.docker.com/desktop/)
 
-### Installer le projet en local
+## Installer le projet en local
 
 Attention : la commande `git clone` crée un sous-dossier qui contiendra le projet.
-Le code n'est donc pas copié dans le dossier courant mais dans le sous-dossier.
+Le code n'est donc pas copié dans le dossier courant mais dans le sous-dossier `la-france-a-la-loupe`.
 
 - Ouvrir un terminal (e.g. PowerShell, terminal VS Code).
 
@@ -74,19 +85,13 @@ git clone https://github.com/dataforgoodfr/la-france-a-la-loupe.git
 cd la-france-a-la-loupe
 ```
 
-- Installer les scripts pre-commit :
-
-```bash
-pre-commit install
-```
-
 - La commande suivante installe la version de Python adéquate, crée un environnement virtuel et installe les dépendances du projet.
 
 ```bash
 uv sync
 ```
 
-- A l'usage, si vous utilisez VS Code, l'environnement virtuel sera automatiquement activé lorsque vous ouvrirez le projet.
+- À l'usage, si vous utilisez VS Code, l'environnement virtuel sera automatiquement activé lorsque vous ouvrirez le projet.
 Sinon, il suffit de l'activer manuellement avec la commande suivante :
 
 ```bash
@@ -100,7 +105,43 @@ Par exemple :
 uv run pipelines/run.py run build_database
 ```
 
-### Créer une nouvelle branche Git
+- Installer les dépendances de dbt :
+
+```
+cd dbt/lfe4/
+dbt deps
+cd ../..
+```
+
+- Installer les scripts pre-commit :
+
+```bash
+pre-commit install
+```
+
+## Lancer les precommit-hook localement
+
+```bash
+pre-commit run --all-files
+```
+
+## Utiliser Tox pour tester votre code
+
+```bash
+tox -vv
+```
+
+## Utiliser l'application web
+
+Pour lancer le serveur web :
+
+```bash
+just webapp
+```
+
+Ouvrir [http://localhost:3000/](http://localhost:3000/)
+
+## Créer une nouvelle branche Git
 
 - Ouvrir un terminal et mettre à jour la branche main :
 
@@ -118,7 +159,7 @@ git checkout ma-branche
 
 Note : choisir un nom de branche en rapport avec votre issue, à la place de `ma-branche`.
 
-### Modifier le code et enregister les modifications (git commit)
+## Modifier le code et enregister les modifications (git commit)
 
 - Faire les changement nécessaires.
 
@@ -171,13 +212,13 @@ Si vous utilisez VS Code, les opérations Git peuvent être réalisées depuis l
 - Cliquer sur Commit
 - Cliquer sur Push ou Sync Changes pour envoyer les modifications sur GitHub
 
-### Créer une pull request
+## Créer une pull request
 
 - Dans GitHub, créer une pull request à partir de votre branche
 - Vérifier que l'issue associée est bien référencée
 - Vérifier que les checks automatiques sont passés et qu'une review valide votre code avant de faire un merge
 
-### Résoudre des conflits
+## Résoudre des conflits
 
 Parfois il y a des conflits dûs à des changements dans la branche main.
 
@@ -228,30 +269,6 @@ git status
 ```bash
 git push
 ```
-
-## Lancer les precommit-hook localement
-
-[Installer les precommit](https://pre-commit.com/)
-
-```bash
-pre-commit run --all-files
-```
-
-## Utiliser Tox pour tester votre code
-
-```bash
-tox -vv
-```
-
-## Utiliser l'application web
-
-Pour lancer le serveur web :
-
-```bash
-just webapp
-```
-
-Ouvrir [http://localhost:3000/](http://localhost:3000/)
 
 ## Utiliser le serveur S3
 
