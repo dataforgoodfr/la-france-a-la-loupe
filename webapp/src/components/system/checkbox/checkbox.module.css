@@ -1,7 +1,7 @@
 :root {
   --checkbox-size: 20px;
   --checkbox-border-width: 2px;
-  --checkbox-border-radius-checkbox: 4px;
+  --checkbox-border-radius-checkbox: 7px;
   --checkbox-border-radius-radio: 50%;
   --checkbox-gap: 8px;
 }
@@ -68,13 +68,14 @@
 .checkbox_type_checkbox::before {
   content: "";
   position: absolute;
-  top: 2px;
-  left: 6px;
-  width: 5px;
-  height: 10px;
-  border: solid var(--checkbox-local-checkmark-color);
-  border-width: 0 2px 2px 0;
-  transform: rotate(45deg);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background-color: var(--checkbox-local-checkmark-color);
+  mask-image: url("./mask-image.svg");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: 70%;
   opacity: 0;
   transition: opacity 0.2s;
 }
