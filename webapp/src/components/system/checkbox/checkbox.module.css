@@ -4,12 +4,14 @@
   --checkbox-border-radius-checkbox: 4px;
   --checkbox-border-radius-radio: 50%;
   --checkbox-gap: 8px;
+}
 
+.checkbox {
   --checkbox-local-background-color: var(--color-background-page);
   --checkbox-local-border-color: var(--color-border-primary);
   --checkbox-local-checked-background-color: var(--color-background-primary);
   --checkbox-local-checkmark-color: var(--color-text-inverse);
-  --checkbox-local-hover-color: var(--color-state-hover);
+  --checkbox-local-hover-color: var(--color-background-primary-subtle);
   --checkbox-local-focus-ring-color: transparent;
   --checkbox-local-focus-ring-width: 2px;
 }
@@ -100,7 +102,7 @@
 }
 
 .checkbox:where(:enabled):not(:checked):is(:hover, [data-hover="true"]) {
-  background-color: var(--color-background-primary-subtle);
+  background-color: var(--checkbox-local-hover-color);
 }
 
 .checkbox_type_checkbox:where(:enabled):checked:is(:hover, [data-hover="true"]) {
