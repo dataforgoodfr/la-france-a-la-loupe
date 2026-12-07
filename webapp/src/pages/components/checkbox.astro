@@ -1,0 +1,112 @@
+---
+import { Checkbox } from "../../components/system/checkbox";
+import { Title } from "../../components/system/typography";
+import Layout from "../../layouts/Layout.astro";
+
+// États à tester
+const states = ["default", "hover", "disabled", "focus"] as const;
+---
+
+<style>
+  .grid {
+    display: grid;
+    gap: var(--space-16);
+    padding: var(--space-16);
+    justify-items: start;
+    grid-template-columns: repeat(4, auto);
+    justify-content: center;
+    align-content: center;
+  }
+
+  .checkbox_group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    align-items: flex-start;
+  }
+
+  .checkbox_item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    align-items: flex-start;
+  }
+
+  .section {
+    margin-bottom: var(--space-24);
+  }
+</style>
+
+<Layout>
+  <div>
+    <p>Page temporaire pour tester les états des checkboxs (Checkbox et Radio)</p>
+
+    <!-- Section Checkbox -->
+    <div class="section">
+      <Title level="h2" style={{ textAlign: "center" }}>
+        Checkbox (Primary)
+      </Title>
+      <div class="grid">
+        {states.map((state) => (
+          <div class="checkbox_item">
+            <Title level="h3" style={{ textAlign: "center" }}>
+              {state}
+            </Title>
+            <div class="checkbox_group">
+              <Checkbox
+                type="checkbox"
+                label="Option 1"
+                data-hover={state === "hover"}
+                disabled={state === "disabled"}
+                data-focus-visible={state === "focus"}
+                defaultChecked={true}
+              />
+              <Checkbox
+                type="checkbox"
+                label="Option 2 (non cochée)"
+                data-hover={state === "hover"}
+                disabled={state === "disabled"}
+                data-focus-visible={state === "focus"}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+
+    <!-- Section Radio -->
+    <div class="section">
+      <Title level="h2" style={{ textAlign: "center" }}>
+        Radio (Primary)
+      </Title>
+      <div class="grid">
+        {states.map((state) => (
+          <div class="checkbox_item">
+            <Title level="h3" style={{ textAlign: "center" }}>
+              {state}
+            </Title>
+            <div class="checkbox_group">
+              <Checkbox
+                type="radio"
+                name={`radio-group-${state}`}
+                label="Option 1"
+                data-hover={state === "hover"}
+                disabled={state === "disabled"}
+                data-focus-visible={state === "focus"}
+                defaultChecked={true}
+              />
+              <Checkbox
+                type="radio"
+                name={`radio-group-${state}`}
+                label="Option 2 (non cochée)"
+                data-hover={state === "hover"}
+                disabled={state === "disabled"}
+                data-focus-visible={state === "focus"}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </div>
+</Layout>
