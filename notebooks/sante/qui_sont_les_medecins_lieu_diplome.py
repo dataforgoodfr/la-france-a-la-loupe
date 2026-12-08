@@ -32,7 +32,7 @@ def _():
 
 @app.cell
 def _(mo, pl):
-    # À ADAPTER : nom du dossier de la table (dans data/dev/lake/sante)
+    # Dossier de la table dans le lake (data/dev/lake/sante)
     dossier_table = "medecins_rpps_2012_2026_effectifs_par_lieu_diplome"
 
     # Chemin vers le lake, à partir du dossier du notebook
@@ -59,16 +59,7 @@ def _(mo, table):
         [
             # Nombre de lignes et de colonnes
             mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
-            # Tableau avec une ligne par colonne : son nom et son type
-            mo.ui.table(
-                [
-                    {"colonne": nom, "type": str(type_)}
-                    for nom, type_ in table.schema.items()
-                ],
-                page_size=10,
-                selection=None,
-            ),
-            # Aperçu des 10 premières lignes
+            # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10),
         ]
     )
@@ -77,7 +68,7 @@ def _(mo, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : 4 909 lignes × 19 colonnes. Une ligne = une région d'activité × une région de diplôme × une spécialité, avec le nombre de médecins de 2012 à 2026. Types corrects : texte pour les 4 colonnes de découpage, nombres entiers pour les 15 colonnes d'effectifs.
+    **Constat** : 4909 lignes × 19 colonnes. Une ligne = une région d'activité × une région de diplôme × une spécialité, avec le nombre de médecins de 2012 à 2026. Types corrects : texte pour les 4 colonnes de découpage, nombres entiers pour les 15 colonnes d'effectifs.
 
     ### 2.2 Complétude
     """)
@@ -86,14 +77,7 @@ def _(mo):
 @app.cell
 def _(pl, table):
     # Résumé de chaque colonne : nombre de valeurs, valeurs vides (null_count), min, max, moyenne
-    # Les nombres à virgule sont arrondis à 1 chiffre pour être lisibles
     table.describe().with_columns(pl.col(pl.Float64).round(1))
-
-
-@app.cell
-def _(pl, table):
-    # Nombre de valeurs différentes dans chaque colonne
-    table.select(pl.all().n_unique())
 
 
 @app.cell
@@ -108,9 +92,9 @@ def _(cs, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : aucune case vide. Effectifs de 0 à 242 185 (total France en 2026). 8,6 % des effectifs valent 0 : probablement des combinaisons sans médecin, comme dans `effectifs` (non vérifié dans l'Excel).
+    **Constat** : aucune case vide. Effectifs de 0 à 242185 (total France en 2026). 8,6 % des effectifs valent 0 : probablement des combinaisons sans médecin, comme dans `effectifs` (non vérifié dans l'Excel).
 
-    ### 2.3 Fiche d'identité des colonnes
+    ### 2.3 Valeurs possibles de chaque colonne
     """)
 
 
@@ -236,7 +220,6 @@ def _(mo):
 @app.cell
 def _(cs, mo, pl, table):
     # Garder la ligne où chaque colonne de découpage est à sa valeur de total
-    # À ADAPTER : une condition par colonne de découpage (valeurs de total : voir 2.3)
     ligne_total = table.filter(
         pl.col("region") == "00-Ensemble",
         pl.col("region_diplome") == "00-Ensemble",
@@ -280,7 +263,7 @@ def _(mo):
     mo.md(r"""
     **Constat** :
     - La série France entière est identique, année par année, à celle de la table `effectifs` (même anomalie 2019 : +18, même accélération 2024-2026). Les deux tables sont cohérentes entre elles.
-    - Anomalie 2024 : les diplômés à l'étranger baissent pour la seule fois de la série (24 006 en 2023, 23 961 en 2024), pendant que les régions de diplôme inconnues passent de 417 à 1 242. Probablement un effet de l'extraction 2024 (faite au 30 septembre) : à vérifier.
+    - Anomalie 2024 : les diplômés à l'étranger baissent pour la seule fois de la série (24006 en 2023, 23961 en 2024), pendant que les régions de diplôme inconnues passent de 417 à 1242. Probablement un effet de l'extraction 2024 (faite au 30 septembre) : à vérifier.
 
     ### 2.7 Conformité
     """)
@@ -289,7 +272,6 @@ def _(mo):
 @app.cell
 def _(mo, table):
     # Liste des valeurs de la colonne géographique, pour vérifier le format des codes
-    # À ADAPTER : nom de la colonne géographique
     colonne_geo = "region"
 
     mo.ui.table(
@@ -305,9 +287,8 @@ def _(mo):
     **Constat** :
     - Codes région sur 2 chiffres, conformes au code INSEE (`11`, `84`, `93`...).
     - Libellés irréguliers : espace en trop (`75-Nouvelle Aquitaine `), apostrophe manquante (`Côte d Azur`), et libellés différents entre `region` et `region_diplome` (`Hauts de France` / `Hauts-de-France`, `Rhône-Alpes` / `Rhone Alpes`).
-    - Hors carte : `99-COM ou etranger` (activité), `99-Etranger` et `98-Région inconnue` (diplôme).
-    - `99-COM ou etranger` contredit le champ du Lisez-moi (France métropolitaine et DROM) : 5 médecins en 2012, 22 en 2026.
-    - `region_diplome` n'utilise pas tous les codes INSEE : `01-Antilles-Guyane` regroupe trois territoires, `98` et `99` ne sont pas des régions, et La Réunion et la Corse n'y figurent pas.
+    - Hors carte : `99-COM ou etranger` (activité, hors du champ du Lisez-moi : 5 médecins en 2012, 22 en 2026), `99-Etranger` et `98-Région inconnue` (diplôme).
+    - `region_diplome` : `01-Antilles-Guyane` regroupe trois territoires ; ni Corse ni Réunion, car aucune ne délivrait le diplôme de docteur sur la période (Corse : premier cycle seulement, [Université de Corse](https://applisweb.universita.corsica/stockage_public/fiches_diplomes/files/CST_DIPLOME_FGSM_DIPDEFORGENENSCIMED_0.pdf) ; Réunion : second cycle ouvert en 2023, [Université de La Réunion](https://www.univ-reunion.fr/en/pages/luniversite-de-la-reunion-accueille-50-etudiants-pour-la-rentree-du-second-cycle-de-medecine/), diplôme à partir de 2025-2026, [arrêté du 28/07/2025](https://www.enseignementsup-recherche.gouv.fr/fr/bo/2025/Hebdo31/MENS2522205A)).
 
     ## 3. Validation
     """)
@@ -348,11 +329,11 @@ def _(mo):
     mo.md(r"""
     | Indicateur | Ce notebook | Chiffre publié | Source |
     |---|---|---|---|
-    | Médecins en activité 2026 | 242 185 | 242 200 | Communiqué DREES du 02/07/2026 |
-    | Diplômés à l'étranger 2012 | 6,6 % | 7 % | Communiqués DREES 2025-2026 (à vérifier) |
-    | Diplômés à l'étranger 2026 | 11,3 % | 11 % | Communiqués DREES 2025-2026 (à vérifier) |
+    | Médecins en activité 2026 | 242 185 | 242 200 | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
+    | Diplômés à l'étranger 2012 | 6,6 % | 7 % | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
+    | Diplômés à l'étranger 2026 | 11,3 % | 11 % | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
 
-    **Constat** : total identique à la DREES et à la table `effectifs`. Part des diplômés à l'étranger proche des chiffres DREES (source à confirmer).
+    **Constat** : total identique à la DREES et à la table `effectifs`. Part des diplômés à l'étranger égale aux chiffres DREES, à l'arrondi près.
 
     ## 4. Utilité pour la DV1
 
@@ -364,10 +345,10 @@ def _(mo):
 
     ## 5. Conclusion
 
-    - **Verdict** : table fiable (0 case vide, 0 doublon, totaux cohérents, même total que la DREES et que `effectifs`). Elle apporte ce que `effectifs` n'a pas : le lieu du diplôme. Utile en partie pour « d'où viennent-ils ? ».
-    - **Pièges** : lignes de total `00-Ensemble` / `0-Ensemble` à ne pas additionner avec le détail ; « Etranger » mélange UE et hors UE ; diplômé à l'étranger ne veut pas dire médecin étranger (des Français formés à l'étranger sont comptés) ; point 2024 de la catégorie « Etranger » à ne pas interpréter sans précaution.
+    - **Verdict** : table fiable (2.2, 2.4, 2.5 ; même total que la DREES, 3). Elle apporte le lieu du diplôme, que `effectifs` n'a pas : utile en partie pour « d'où viennent-ils ? ».
+    - **Pièges** : lignes de total `00-Ensemble` / `0-Ensemble` à ne pas additionner avec le détail ; « Etranger » mélange UE et hors UE ; diplômé à l'étranger ne veut pas dire médecin étranger (des Français formés à l'étranger sont comptés) ; point 2024 de la catégorie « Etranger » à ne pas interpréter sans précaution ; pour la Corse et La Réunion, aucun médecin ne peut être diplômé dans sa région d'exercice, puisqu'elles ne délivraient pas de diplôme (2.7) : à exclure d'un calcul de mobilité.
     - **Nettoyages** : séparer code et libellé ; harmoniser les libellés de région entre `region` et `region_diplome` ; écarter `99-COM ou etranger`, `99-Etranger` et `98-Région inconnue` pour la carte.
-    - **Questions ouvertes** : cohérence des totaux non vérifiée sur les années 2012 à 2025 ; anomalie 2019 (la même que dans `effectifs`) ; anomalie 2024 sur « Etranger » et « Région inconnue » ; pourquoi La Réunion et la Corse n'apparaissent pas en région de diplôme ; source exacte des 7 % / 11 % DREES.
+    - **Questions ouvertes** : cohérence des totaux non vérifiée sur les années 2012 à 2025 ; anomalie 2019 (la même que dans `effectifs`) ; anomalie 2024 sur « Etranger » et « Région inconnue » ; dans quelle région sont comptés les médecins formés à La Réunion avant 2025 (hypothèse non sourcée : Nouvelle-Aquitaine, faculté de Bordeaux).
     - **Pistes** : mobilité des médecins entre région du diplôme et région d'activité (métropole) ; compléter avec une source PADHUE pour distinguer UE / hors UE ; explorer `densites` pour la carte.
     """)
 

@@ -11,11 +11,10 @@ def _(mo):
 
     ## 1. Présentation
 
-    - **Source** : Assurance Maladie (SNDS), Accès aux soins : primo-installations en médecine générale par territoire (département, région) - par année
+    - **Source** : Assurance Maladie (SNDS), Accès aux soins : primo-installations en médecine générale par territoire (département, région) - par année, licence ODbL
     - **Lien** : https://data.ameli.fr/explore/assets/primo-installes-medgen-annuelle/
     - **Table** : primo_installes_medgen_annuelle.parquet (téléchargé à la main, hors pipeline)
     - **Champ** : médecins généralistes libéraux qui s'installent pour la première fois en cabinet, hors médecins à expertise particulière, France métropolitaine et DROM, au 31 décembre de chaque année
-    - **Licence** : ODbL (Open Database License)
     """)
 
 
@@ -60,17 +59,7 @@ def _(mo, pl, table):
         [
             # Nombre de lignes et de colonnes
             mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
-            # Tableau avec une ligne par colonne : son nom et son type
-            mo.ui.table(
-                [
-                    {"colonne": nom, "type": str(type_)}
-                    for nom, type_ in table.schema.items()
-                ],
-                page_size=10,
-                selection=None,
-            ),
-            # Aperçu des 10 premières lignes
-            # Les nombres à virgule sont arrondis à 1 chiffre pour être lisibles
+            # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10).with_columns(pl.col(pl.Float64).round(1)),
         ]
     )
@@ -79,7 +68,7 @@ def _(mo, pl, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : 1 680 lignes × 9 colonnes, conforme à la page source. `annee` et `taux_evolution_annuel` sont en texte ; le taux existe aussi en nombre (`taux_evolution_annuel_integer`).
+    **Constat** : 1680 lignes × 9 colonnes, conforme à la page source. `annee` et `taux_evolution_annuel` sont en texte ; le taux existe aussi en nombre (`taux_evolution_annuel_integer`).
 
     ### 2.2 Complétude
     """)
@@ -88,14 +77,7 @@ def _(mo):
 @app.cell
 def _(pl, table):
     # Résumé de chaque colonne : nombre de valeurs, valeurs vides (null_count), min, max, moyenne
-    # Les nombres à virgule sont arrondis à 1 chiffre pour être lisibles
     table.describe().with_columns(pl.col(pl.Float64).round(1))
-
-
-@app.cell
-def _(pl, table):
-    # Nombre de valeurs différentes dans chaque colonne
-    table.select(pl.all().n_unique())
 
 
 @app.cell
@@ -116,7 +98,7 @@ def _(mo):
     mo.md(r"""
     **Constat** : 9 cases vides, toutes dans `taux_evolution_annuel_integer` ; aucune dans les autres colonnes. 14 années (2012-2025), 1 profession, 19 codes région, 102 codes département pour 103 libellés (à expliquer au nettoyage). Zéros : 8 effectifs (0,5 %), 131 taux (7,8 %).
 
-    ### 2.3 Domaine de valeurs des colonnes
+    ### 2.3 Valeurs possibles de chaque colonne
     """)
 
 
@@ -146,14 +128,14 @@ def _(mo, pl, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : années de 2012 à 2025, effectifs de 0 à 2 810. Le min et le max de `taux_evolution_annuel` ne sont pas utilisables (texte, max = « NC ») ; `taux_evolution_annuel_integer` va de -100 à +900.
+    **Constat** : années de 2012 à 2025, effectifs de 0 à 2810. Le min et le max de `taux_evolution_annuel` ne sont pas utilisables (texte, max = « NC ») ; `taux_evolution_annuel_integer` va de -100 à +900.
 
     ### 2.4 Unicité
     """)
 
 
 @app.cell
-def _(mo, pl, table):
+def _(mo, table):
     # La clé : les colonnes qui décrivent une ligne (année et territoire)
     # Écrite à la main : taux_evolution_annuel est en texte mais c'est une valeur, pas un découpage
     cle = ["annee", "region", "departement"]
@@ -165,7 +147,6 @@ def _(mo, pl, table):
     - Lignes en double : **{table.is_duplicated().sum()}**
     - Clés en double : **{table.select(cle).is_duplicated().sum()}**
     """)
-    return (cle,)
 
 
 @app.cell(hide_code=True)
@@ -264,7 +245,7 @@ def _(mo, pl, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : au niveau France, les primo-installations passent de 1 369 en 2012 à 2 810 en 2025 (× 2,05). Elles augmentent presque chaque année, avec trois baisses (2018 : -12, 2021 : -37, 2024 : -231). Deux hausses fortes : +282 en 2017 et +680 en 2025, la plus forte variation de la série. Le saut de 2025 figure aussi dans les chiffres publiés (voir 3. Validation). La publication explique la progression des primo-installations en particulier par le relèvement du nombre de places en faculté de médecine depuis 10 ans, mais n'explique pas séparément la baisse de 2024 ni le saut de 2025, et ne mentionne pas de changement de méthode.
+    **Constat** : au niveau France, les primo-installations passent de 1369 en 2012 à 2810 en 2025 (× 2,05). Elles augmentent presque chaque année, avec trois baisses (2018 : -12, 2021 : -37, 2024 : -231). Deux hausses fortes : +282 en 2017 et +680 en 2025, la plus forte variation de la série. Le saut de 2025 figure aussi dans les chiffres publiés (voir 3. Validation). La publication explique la progression des primo-installations en particulier par le relèvement du nombre de places en faculté de médecine depuis 10 ans, mais n'explique pas séparément la baisse de 2024 ni le saut de 2025, et ne mentionne pas de changement de méthode.
 
     Par département : en 2025, de 2 à 133 primo-installations selon le département. Sur 2012-2025, 8 lignes à 0, soit 6 couples département × année (Mayotte compte deux lignes : 976 et 999).
 
@@ -325,8 +306,7 @@ def _(mo):
 
     ## 5. Conclusion
 
-    - **Verdict** : source fiable (aucun doublon, totaux cohérents entre départements, régions et France, codes région et département conformes, chiffres France 2024 et 2025 conformes à la publication). Maille département et région, sur 2012-2025, utilisable pour une carte ou toute autre représentation par territoire. Utilité partielle pour la DV1 : elle répond seulement à « où sont-ils ? », et uniquement pour les nouveaux généralistes libéraux.
-    - **Recommandation** : à retenir comme source complémentaire pour « où sont-ils ? » (où s'installent les nouveaux généralistes), pas comme source principale.
+    - **Verdict** : source fiable (2.4, 2.5, 2.7 ; France 2024 et 2025 conformes à la publication, 3). Utile seulement pour « où sont-ils ? », pour les nouveaux généralistes libéraux : source complémentaire, pas principale.
     - **Pièges** : lignes de total mêlées au détail (département 999 pour les totaux régionaux, région 99 pour la France), à ne pas additionner avec les départements ; 102 codes département pour 103 libellés, à expliquer au nettoyage ; le champ ne couvre que les généralistes libéraux qui s'installent pour la première fois ; données au 31 décembre, à aligner avec toute source qui a une autre date de référence ; licence ODbL : ce qu'on publie à partir de ces données doit être repartagé sous la même licence.
     - **Nettoyages** : passer `annee` en nombre ; séparer les lignes de total du détail ; utiliser `taux_evolution_annuel_integer` pour les taux.
     - **Questions ouvertes** : valider un chiffre régional publié par l'Assurance Maladie avant de l'utiliser par région ; cause du saut de 2025 (+680) : la publication ne l'explique pas séparément, à garder en tête pour interpréter cette année.

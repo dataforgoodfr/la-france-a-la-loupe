@@ -15,7 +15,6 @@ def _(mo):
     - **Lien** :
     - **Table** :
     - **Champ** :
-    - **Licence** :
     """)
 
 
@@ -62,16 +61,7 @@ def _(mo, pl, table):
         [
             # Nombre de lignes et de colonnes
             mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
-            # Tableau avec une ligne par colonne : son nom et son type
-            mo.ui.table(
-                [
-                    {"colonne": nom, "type": str(type_)}
-                    for nom, type_ in table.schema.items()
-                ],
-                page_size=10,
-                selection=None,
-            ),
-            # Aperçu des 10 premières lignes (nombres à virgule arrondis à 2 chiffres)
+            # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10).with_columns(pl.col(pl.Float64).round(2)),
         ]
     )
@@ -89,14 +79,7 @@ def _(mo):
 @app.cell
 def _(pl, table):
     # Résumé de chaque colonne : nombre de valeurs, valeurs vides (null_count), min, max, moyenne
-    # Les nombres à virgule sont arrondis à 1 chiffre pour être lisibles
     table.describe().with_columns(pl.col(pl.Float64).round(1))
-
-
-@app.cell
-def _(pl, table):
-    # Nombre de valeurs différentes dans chaque colonne
-    table.select(pl.all().n_unique())
 
 
 @app.cell
@@ -192,6 +175,12 @@ def _(mo, pl, table):
     _cles = []  # colonnes qui relient un total à son détail
     _valeur = ""  # colonne de valeurs
 
+    # Arrêt propre tant que la cellule n'est pas remplie
+    mo.stop(
+        not _valeur,
+        mo.md("*Cellule à remplir : totaux, détail, clés et colonne de valeurs*"),
+    )
+
     # Somme du détail, puis comparaison avec la ligne de total
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
@@ -214,12 +203,21 @@ def _(mo):
 def _(mo, pl, table):
     # Évolution du total d'une année à l'autre
     # ATTENTION : remplir le filtre de la ligne de total de chaque année, et les noms
-    # des colonnes "annee" et "valeur" ; si les années sont en colonnes, les passer
+    # des colonnes dans _annee et _valeur ; si les années sont en colonnes, les passer
     # d'abord en lignes avec .unpivot
+    _annee = ""  # colonne des années
+    _valeur = ""  # colonne de valeurs
+
+    # Arrêt propre tant que la cellule n'est pas remplie
+    mo.stop(
+        not _valeur,
+        mo.md("*Cellule à remplir : filtre, colonne des années et colonne de valeurs*"),
+    )
+
     evolution = (
         table.filter()
-        .sort("annee")
-        .select("annee", "valeur", variation=pl.col("valeur").diff())
+        .sort(_annee)
+        .select(_annee, _valeur, variation=pl.col(_valeur).diff())
     )
     mo.ui.table(evolution, page_size=20, selection=None)
     return (evolution,)
@@ -239,6 +237,11 @@ def _(mo, table):
     # Liste des codes d'une colonne géographique, pour vérifier leur format
     # ATTENTION : mettre le nom de la colonne ; pour une autre colonne, copier la cellule
     _colonne_geo = ""
+
+    # Arrêt propre tant que la colonne n'est pas remplie
+    mo.stop(
+        not _colonne_geo, mo.md("*Cellule à remplir : nom de la colonne géographique*")
+    )
 
     mo.ui.table(
         table.select(_colonne_geo).unique().sort(_colonne_geo),

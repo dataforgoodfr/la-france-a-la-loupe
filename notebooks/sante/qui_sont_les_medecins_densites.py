@@ -32,7 +32,7 @@ def _():
 
 @app.cell
 def _(mo, pl):
-    # À ADAPTER : nom du dossier de la table (dans data/dev/lake/sante)
+    # Dossier de la table dans le lake (data/dev/lake/sante)
     dossier_table = "medecins_rpps_2012_2026_densites"
 
     # Chemin vers le lake, à partir du dossier du notebook
@@ -59,16 +59,7 @@ def _(mo, table):
         [
             # Nombre de lignes et de colonnes
             mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
-            # Tableau avec une ligne par colonne : son nom et son type
-            mo.ui.table(
-                [
-                    {"colonne": nom, "type": str(type_)}
-                    for nom, type_ in table.schema.items()
-                ],
-                page_size=10,
-                selection=None,
-            ),
-            # Aperçu des 10 premières lignes
+            # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10),
         ]
     )
@@ -77,7 +68,7 @@ def _(mo, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : 301 320 lignes × 23 colonnes, exactement le même nombre de lignes et les mêmes 8 colonnes de découpage que `effectifs`. Types corrects : texte pour les 8 colonnes de découpage, nombres à virgule pour les 15 colonnes de densité.
+    **Constat** : 301320 lignes × 23 colonnes, exactement le même nombre de lignes et les mêmes 8 colonnes de découpage que `effectifs`. Types corrects : texte pour les 8 colonnes de découpage, nombres à virgule pour les 15 colonnes de densité.
 
     ### 2.2 Complétude
     """)
@@ -86,14 +77,7 @@ def _(mo):
 @app.cell
 def _(pl, table):
     # Résumé de chaque colonne : nombre de valeurs, valeurs vides (null_count), min, max, moyenne
-    # Les nombres à virgule sont arrondis à 1 chiffre pour être lisibles
     table.describe().with_columns(pl.col(pl.Float64).round(1))
-
-
-@app.cell
-def _(pl, table):
-    # Nombre de valeurs différentes dans chaque colonne
-    table.select(pl.all().n_unique())
 
 
 @app.cell
@@ -110,7 +94,7 @@ def _(mo):
     mo.md(r"""
     **Constat** : aucune case vide. Densités de 0 à 970,21 (Paris en 2026), arrondies à 2 chiffres après la virgule. 26,3 % des densités valent 0. Presque tous sont de vrais zéros, déjà présents dans la table `effectifs` (26 % de zéros, voir le notebook `qui_sont_les_medecins.py`) ; le reste vient de l'arrondi (voir 2.6).
 
-    ### 2.3 Fiche d'identité des colonnes
+    ### 2.3 Valeurs possibles de chaque colonne
     """)
 
 
@@ -331,12 +315,12 @@ def _(chemin_lake, cle, mo, pl, table):
 def _(mo):
     mo.md(r"""
     **Constat** :
-    - France entière : 331,0 en 2012, 350,6 en 2026. Baisse en 2019 (-1,3) : cette année-là, les effectifs ne bougent presque pas (+18, voir le notebook `qui_sont_les_medecins.py`) alors que la population augmente ; légères baisses en 2021 et 2022 ; hausse plus forte de 2024 à 2026.
-    - Chaque ligne de `densites` a sa ligne dans `effectifs` (301 320 sur 301 320).
+    - France entière : 330,97 en 2012, 350,58 en 2026. Baisse en 2019 (-1,3), quand les effectifs stagnent (+18, notebook `qui_sont_les_medecins.py`) et que la population augmente ; hausse plus forte de 2024 à 2026.
+    - Chaque ligne de `densites` a sa ligne dans `effectifs` (301320 sur 301320).
     - Arrondi : 962 lignes ont une densité de 0 en 2026 alors qu'il y a des médecins (jusqu'à 22).
     - Population retrouvée : 69,1 millions d'habitants pour la France entière en 2026.
-    - Mayotte : densité de 0 en 2012 et 2013 alors qu'il y a des médecins (164 en 2012). Probablement pas d'estimation de population INSEE pour Mayotte ces années-là (à vérifier).
-    - `99-COM ou etranger` : une seule ligne qui mélange les COM et l'étranger, sans détail par territoire. Densité à 0 en 2012 et en 2026 (22 médecins en 2026, pas de population de référence). Le Lisez-moi limite le champ à la métropole et aux DROM : les COM ne sont pas couverts par cette table.
+    - Mayotte : densité de 0 en 2012 et 2013 malgré des médecins (164 en 2012) ; population INSEE absente ? (à vérifier).
+    - `99-COM ou etranger` : densité de 0 en 2012 et 2026 (22 médecins en 2026), hors du champ du Lisez-moi (métropole et DROM).
 
     ### 2.7 Conformité
     """)
@@ -391,7 +375,7 @@ def _(mo):
 
     ## 5. Conclusion
 
-    - **Verdict** : table fiable (0 case vide, 0 doublon, totaux cohérents aux arrondis près, même clé que `effectifs`). Elle apporte ce que `effectifs` n'a pas : la densité calculée par la DREES avec la population INSEE, prête à l'emploi. Utile pour la carte de « où sont-ils ? », pour la métropole et les DROM.
+    - **Verdict** : table fiable (2.2, 2.4 ; totaux cohérents aux arrondis près, 2.5). Elle apporte la densité DREES prête à l'emploi, que `effectifs` n'a pas : utile pour la carte de « où sont-ils ? ».
     - **Pièges** : on ne peut pas additionner les densités de plusieurs territoires, chacun a sa population (2.5) ; densités arrondies à 2 chiffres, certaines valent 0 alors qu'il y a des médecins (2.6) ; densité calculée sur toute la population, même pour les pédiatres ou les gynécologues (Lisez-moi) ; le médecin est compté là où il travaille, pas là où vivent ses patients (Lisez-moi) ; la DREES recalcule les densités à chaque publication, elles peuvent donc différer des chiffres publiés les années précédentes (Lisez-moi).
     - **Nettoyages** : séparer code et libellé ; codes département sur 3 caractères à ramener au code INSEE ; écarter `99-COM ou etranger` (hors du périmètre de la DV1) ; Mayotte 2012 et 2013 à 0 à traiter comme une valeur manquante.
     - **Questions ouvertes** : densité France entière publiée par la DREES (partie 3, à trouver) ; population : quelle estimation INSEE la DREES utilise-t-elle, et faut-il recalculer les densités à 0 (2.6) avec `effectifs` ? À voir avec la personne qui suit la population ; Mayotte 2012 et 2013 : densité à 0, population INSEE manquante ? Le total France de ces deux années compte-t-il les médecins de Mayotte sans ses habitants ? (non vérifié) ; cohérence des totaux non vérifiée sur 2012 à 2025 ; un médecin à plusieurs activités est compté une fois, à son activité la plus récente (à voir avec `nombre_d_activites`) ; quels médecins compter pour la carte (tous les médecins ou une partie, par exemple les généralistes libéraux) et est-ce que ce choix change la carte (à décider avec l'équipe) ; densités à 0 alors qu'il y a des médecins (2.6) : touchent-elles le niveau département ou seulement les découpages fins ?
