@@ -1,0 +1,30 @@
+<component name="InspectionProjectProfileManager">
+  <profile version="1.0">
+    <option name="myName" value="Project Default" />
+    <inspection_tool class="Eslint" enabled="true" level="WARNING" enabled_by_default="true" />
+    <inspection_tool class="PyPackageRequirementsInspection" enabled="true" level="WARNING" enabled_by_default="true">
+      <option name="ignoredPackages">
+        <list>
+          <option value="numpy" />
+          <option value="matplotlib" />
+          <option value="jupyter" />
+          <option value="torch" />
+          <option value="torchvision" />
+          <option value="torchaudio" />
+          <option value="transformers" />
+          <option value="datasets" />
+          <option value="tokenizers" />
+          <option value="accelerate" />
+          <option value="scikit-learn" />
+          <option value="pandas" />
+          <option value="pillow" />
+          <option value="librosa" />
+          <option value="soundfile" />
+          <option value="tiktoken" />
+          <option value="anthropic" />
+          <option value="openai" />
+        </list>
+      </option>
+    </inspection_tool>
+  </profile>
+</component>
