@@ -17,30 +17,30 @@ def _(mo):
 @app.cell
 def _():
     import os
-    import subprocess
 
     import matplotlib.pyplot as plt
     import numpy as np
     import pandas as pd
+    import requests
 
-    return np, os, pd, plt, subprocess
+    return np, os, pd, plt, requests
 
 
 @app.cell
-def _(os, subprocess):
+def _(os, requests):
     if "BFE2025-F3.xlsx" not in os.listdir("./"):
-        subprocess.run(
-            "wget https://www.insee.fr/fr/statistiques/fichier/8305504/BFE2025-F3.xlsx",
-            shell=True,
-            check=True,
+        response = requests.get(
+            "https://www.insee.fr/fr/statistiques/fichier/8305504/BFE2025-F3.xlsx"
         )
+        with open("BFE2025-F3.xlsx", "wb") as f:
+            f.write(response.content)
 
     if "BFE2025-F13.xlsx" not in os.listdir("./"):
-        subprocess.run(
-            "wget https://www.insee.fr/fr/statistiques/fichier/8305524/BFE2025-F13.xlsx",
-            shell=True,
-            check=True,
+        response = requests.get(
+            "https://www.insee.fr/fr/statistiques/fichier/8305524/BFE2025-F13.xlsx"
         )
+        with open("BFE2025-F13.xlsx", "wb") as f:
+            f.write(response.content)
 
 
 @app.cell
