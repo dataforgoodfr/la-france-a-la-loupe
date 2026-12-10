@@ -4,40 +4,35 @@ __generated_with = "0.25.2"
 app = marimo.App()
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # Analyse de la donnée de proportion de bachelier
+
+    Nous allons observer la variation de bachelier au cours des années et la relation avec la natalité.
+    """)
+
+
 @app.cell
 def _():
     import datetime
+    import os
 
     import marimo as mo
     import matplotlib.pyplot as plt
     import pandas as pd
 
-    return datetime, mo, pd, plt
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    API du ministère de l'éducation nationale
-    """)
+    return datetime, mo, os, pd, plt
 
 
 @app.cell
-def _():
+def _(pd):
     # https://www.data.gouv.fr/dataservices/explore-api-v2-75
     API_URL = "https://data.education.gouv.fr/api/explore/v2.1/"
-    return (API_URL,)
 
+    # https://data.education.gouv.fr/explore/assets/fr-en-proportion-de-bacheliers-dans-une-generation/
+    DATASET_ID = "fr-en-proportion-de-bacheliers-dans-une-generation"
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    Fonction pour extraire en parquet de la donnée à partir d'un dataset_id
-    """)
-
-
-@app.cell
-def _(API_URL, pd):
     def get_dataset_parquet(dataset_id: str):
         url = API_URL + f"catalog/datasets/{dataset_id}/exports/parquet"
         try:
@@ -46,25 +41,6 @@ def _(API_URL, pd):
         except pd.errors.Pandas4Warning:
             print("There was an error")
 
-    return (get_dataset_parquet,)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    On récupère le dataset de la propotion de bachier
-    """)
-
-
-@app.cell
-def _():
-    # https://data.education.gouv.fr/explore/assets/fr-en-proportion-de-bacheliers-dans-une-generation/
-    DATASET_ID = "fr-en-proportion-de-bacheliers-dans-une-generation"
-    return (DATASET_ID,)
-
-
-@app.cell
-def _(DATASET_ID, get_dataset_parquet):
     df = get_dataset_parquet(DATASET_ID)
     return (df,)
 
@@ -76,94 +52,143 @@ def _(df):
 
 @app.cell
 def _(df):
-    df.head()
-
-
-@app.cell
-def _(df):
-    df[
-        (df["perimetre_geo"].isin(["France hors DROM", "France hors Mayotte"]))
-        & (df["serie"] == "Tous baccalauréats")
-    ].sort_values(by="annee")
+    df.sort_values("annee", ascending=True, inplace=True)
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Filtrage par colonne
-        - On veut le pourcentage par génération
-        - On prend uniquement les données définitives (sinon il y a des doublons de séries ex. pour l'année 1971 il y aura deux fois le bac général, ...)
+    Dans ce dataset, on observe qu'il y a un mélange de data avec feature "perimetre_geo" et "caracteristique"
+
+    Il y a une superposition des dates avec le perimetre_geo. De [1970, 2001] le perimetre_geo est uniquement "France hors DROM" puis il y a des superposition. A partir de 2001 nous prendrons "France hors Mayotte".
+
+    Pour la "caracteristique" nous allons prendre uniquement les données définitives.
     """)
 
 
 @app.cell
 def _(df):
-    COLS = ["annee", "pourcentage_de_bacheliers_dans_une_generation", "serie"]
-    df2 = df[df["caracteristique"] == "données définitives"]
-    df2 = df2[df2["perimetre_geo"] == "France hors Mayotte"][COLS]
+    df1 = df.loc[df["caracteristique"] == "données définitives"]
+    return (df1,)
+
+
+@app.cell
+def _(df1):
+    date_mayotte = df1[df1["perimetre_geo"] == "France hors Mayotte"]["annee"].tolist()
+    date_drom = df1[df1["perimetre_geo"] == "France hors DROM"]["annee"].tolist()
+
+    list_doublons_date = []
+    for date in date_drom:
+        if date in date_mayotte:
+            list_doublons_date.append(date)
+    print(f"Compte de doublons de date: {len(list_doublons_date)}")
+    print(
+        f"Date minimum {min(list_doublons_date)} | Date maximum {max(list_doublons_date)}"
+    )
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    On a 4 élements par année (Tous bachechier, général, techno, pro)
+
+    9 doublons d'année
+
+    4*9 = 36, le compte est bon.
+
+    ---
+
+    On va faire la jointure sur "perimetre_geo" de la table.
+    """)
+
+
+@app.cell
+def _(df1):
+    df_mayotte = df1[df1["perimetre_geo"] == "France hors Mayotte"]
+    df_drom = df1[df1["perimetre_geo"] == "France hors DROM"]
+
+    keys = ["annee", "serie"]
+
+    df_merged = (
+        df_mayotte.set_index(keys)
+        .combine_first(df_drom.set_index(keys))
+        .sort_index()
+        .reset_index()
+    )
+    return (df_merged,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    On va s'intéressé seulement à 3 colonnes:
+    - annee
+    - serie
+    - pourcentage_de_bacheliers_dans_une_generation
+    """)
+
+
+@app.cell
+def _(df_merged):
+    COLS = ["annee", "serie", "pourcentage_de_bacheliers_dans_une_generation"]
+    df2 = df_merged[COLS].sort_values("annee")
     return (df2,)
 
 
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    Vue global: Tous baccalauréats
-    """)
-
-
 @app.cell
 def _(df2):
-    df2.sort_values(by=["annee"], inplace=True)
+    COL_POURCENTAGE = "pourcentage_de_bacheliers_dans_une_generation"
+
+    x = df2["annee"].unique()
+
+    y_tous = df2[df2["serie"] == "Tous baccalauréats"][COL_POURCENTAGE]
+    y_gen = df2[df2["serie"] == "Bac général"][COL_POURCENTAGE]
+    y_techno = df2[df2["serie"] == "Bac technologique"][COL_POURCENTAGE]
+
+    # Le bac pro après les filières gen et techno
+    x_pro = df2[df2["serie"] == "Bac professionnel"]["annee"]
+    y_pro = df2[df2["serie"] == "Bac professionnel"][COL_POURCENTAGE]
+    return x, x_pro, y_gen, y_pro, y_techno, y_tous
 
 
 @app.cell
-def _(df2):
-    y_tous = df2[df2["serie"] == "Tous baccalauréats"][
-        ["annee", "pourcentage_de_bacheliers_dans_une_generation"]
-    ]
-
-    y_gen = df2[df2["serie"] == "Bac général"][
-        ["annee", "pourcentage_de_bacheliers_dans_une_generation"]
-    ]
-
-    y_techno = df2[df2["serie"] == "Bac technologique"][
-        ["annee", "pourcentage_de_bacheliers_dans_une_generation"]
-    ]
-
-    y_pro = df2[df2["serie"] == "Bac professionnel"][
-        ["annee", "pourcentage_de_bacheliers_dans_une_generation"]
-    ]
-    return y_gen, y_pro, y_techno, y_tous
-
-
-@app.cell
-def _(df2):
-    df2[df2["serie"] == "Tous baccalauréats"]
-
-
-@app.cell
-def _(plt, y_gen, y_pro, y_techno, y_tous):
+def _(datetime, plt, x, x_pro, y_gen, y_pro, y_techno, y_tous):
     plt.title("Proportion de tous les bachelers au cours des années")
     plt.plot(
-        y_tous["annee"],
-        y_tous["pourcentage_de_bacheliers_dans_une_generation"],
+        x,
+        y_tous,
         label="Tous baccalauréats",
     )
     plt.plot(
-        y_gen["annee"],
-        y_gen["pourcentage_de_bacheliers_dans_une_generation"],
-        label="Gen",
+        x,
+        y_gen,
+        label="Général",
     )
     plt.plot(
-        y_techno["annee"],
-        y_techno["pourcentage_de_bacheliers_dans_une_generation"],
-        label="Techno",
+        x,
+        y_techno,
+        label="Technologique",
     )
     plt.plot(
-        y_pro["annee"],
-        y_pro["pourcentage_de_bacheliers_dans_une_generation"],
-        label="Pro",
+        x_pro,
+        y_pro,
+        label="Professionnel",
     )
+
+    plt.vlines(
+        datetime.date(1987, 1, 1),
+        0,
+        max(y_tous),
+        colors="black",
+    )
+
+    plt.vlines(
+        datetime.date(1995, 1, 1),
+        0,
+        max(y_tous),
+        colors="black",
+    )
+
     plt.legend()
 
 
@@ -207,80 +232,77 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # Donnée de l'INSEE concernant la natalité en France
+    # Donnée de l'INSEE sur la natalité en France
     L'objectif est regarder s'il y a une corrélation entre l'augmentation de la natalité et la proportion de bachelier. Pour ça nous allons prendre ce jeux de donnée: https://www.insee.fr/fr/statistiques/serie/000067677#Tableau
 
-    On va ensuite regarder dans la fenêtre [1952 - 2007] le taux de natalité pour en concluer si 18 ans après [1970 - 2025] on a une influence dans la propotion de bachelier.
+    On va ensuite regarder dans la fenêtre [1952 - 2005] le taux de natalité pour en concluer si 18 ans après [1970 - 2023] on a une influence dans la propotion de bachelier.
+
+    De 1987 à 1995, on observe une forte augmentation de la proportion de bachelier. Regardons s'il y a un lien avec la naissance.
     """)
 
 
 @app.cell
-def _():
-    PATH_DATASET_NATALITE = "/home/mathieu/dfg_2026/valeurs_annuelles.csv"
-    return (PATH_DATASET_NATALITE,)
+def _(os):
+    if "natalite.csv" not in os.listdir("./"):
+        print("! Il faut télécharger le fichier !")
 
 
 @app.cell
-def _(PATH_DATASET_NATALITE, pd):
+def _(pd):
+    PATH_DATASET_NATALITE = "./valeurs_annuelles.csv"
     df_natalite = pd.read_csv(PATH_DATASET_NATALITE, delimiter=";", header=3)
     return (df_natalite,)
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    On filtre notre dataset sur la même plage de date que celle de notre donnée sur les bacheliers. Que l'on slide de 18.
+    """)
+
+
 @app.cell
 def _(df_natalite):
-    # Dans le cas d'un dataset non filtré sur la période
-    start_date = 1983
-    end_date = 2005
+    start_date = 1970 - 18
+    end_date = 2023 - 18
     mask_diplome = (df_natalite["Période"] >= start_date) & (
         df_natalite["Période"] <= end_date
     )
-    df_natalite_filtre = df_natalite.loc[mask_diplome]
+    df_natalite_filtre = df_natalite.loc[mask_diplome].sort_values(by="Période")
     return (df_natalite_filtre,)
 
 
 @app.cell
-def _(df_natalite, plt):
-    plt.title("Nombre de population en France chaque année")
-    plt.bar(df_natalite["Période"], df_natalite.iloc[:, 1], label="Population")
-    plt.vlines(1983, 0, 1e6, colors="red")
-    plt.vlines(2005, 0, 1e6, colors="red")
+def _(datetime, df_natalite, df_natalite_filtre, plt, x, y_tous):
+    _, ax3 = plt.subplots(3, 1, figsize=(16, 16))
+    ax3[0].set_title("Naissance en France par année")
+    ax3[0].bar(df_natalite["Période"], df_natalite.iloc[:, 1], label="Naissance")
+    ax3[0].vlines(1970 - 18, 0, 1e6, colors="red")
+    ax3[0].vlines(2023 - 18, 0, 1e6, colors="red")
 
-    plt.legend()
-
-
-@app.cell
-def _(datetime, df_natalite, df_natalite_filtre, plt, y_tous):
-    fig2, ax = plt.subplots(3, 1)
-    fig2.suptitle("Vertically stacked subplots")
-    ax[0].bar(df_natalite["Période"], df_natalite.iloc[:, 1], label="Population")
-    ax[0].vlines(1983, 0, 1e6, colors="red")
-    ax[0].vlines(2005, 0, 1e6, colors="red")
-
-    ax[0].vlines(1992, 0, 1e6, colors="green")
-    ax[0].vlines(1994, 0, 1e6, colors="green")
-
-    ax[1].plot(
-        y_tous["annee"],
-        y_tous["pourcentage_de_bacheliers_dans_une_generation"],
-        label="Tous baccalauréats",
+    ax3[1].set_title(
+        "Naissance en France par année filtré sur la génération de bachelier"
     )
-    ax[1].vlines(
-        datetime.date(2010, 1, 1),
+    ax3[1].bar(
+        df_natalite_filtre["Période"], df_natalite_filtre.iloc[:, 1], label="Naissance"
+    )
+    ax3[1].vlines(1987 - 18, 0, 1e6, colors="black")
+    ax3[1].vlines(1995 - 18, 0, 1e6, colors="black")
+
+    ax3[2].set_title("Proportion de tout les bacheliers en France")
+    ax3[2].plot(x, y_tous, label="Bachelier")
+    ax3[2].vlines(
+        datetime.date(1987, 1, 1),
         0,
-        max(y_tous["pourcentage_de_bacheliers_dans_une_generation"]),
-        colors="green",
-    )
-    ax[1].vlines(
-        datetime.date(2012, 1, 1),
-        0,
-        max(y_tous["pourcentage_de_bacheliers_dans_une_generation"]),
-        colors="green",
+        max(y_tous),
+        colors="black",
     )
 
-    ax[2].bar(
-        df_natalite_filtre["Période"],
-        df_natalite_filtre.iloc[:, 1],
-        label="Population filtré sur la fenetre d'année",
+    ax3[2].vlines(
+        datetime.date(1995, 1, 1),
+        0,
+        max(y_tous),
+        colors="black",
     )
 
     plt.legend()
@@ -289,41 +311,7 @@ def _(datetime, df_natalite, df_natalite_filtre, plt, y_tous):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    J'ai l'impression qu'il n'y a pas de corrélation entre l'augmentation du nombre de bachelier et la naissance. On ne voit pas de grande variation qui expliquerait l'augmentation en 2010 de bachelier jusqu'à 2012.
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    # Observation du nombre de diplomé dans le supérieur
-    https://www.insee.fr/fr/statistiques/8305504?sommaire=8306008
-
-    https://www.insee.fr/fr/statistiques/8305524?sommaire=8306008
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    #
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    # Evolution du nombre d'employé en France
-    https://www.insee.fr/fr/statistiques/8376822?sommaire=8376908
-    """)
-
-
-@app.cell(hide_code=True)
-def _(mo):
-    mo.md(r"""
-    # Observation de la quantité de reconversion professionnel
-
-    https://www.insee.fr/fr/statistiques/2650453
+    Nous ne pouvons pas conclure à partir de la natalité que l'augmentation de la proportion de bachelier dans la période de [1987, 1995] provienne de la natalité. Il faut donc trouver une autre source.
     """)
 
 
