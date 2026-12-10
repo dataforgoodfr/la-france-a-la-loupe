@@ -8,9 +8,16 @@ app = marimo.App()
 def _(mo):
     mo.md(r"""
     # Observation du nombre de diplomé dans le supérieur et le salaire des employé après le niveau d'étude
-    https://www.insee.fr/fr/statistiques/8305504?sommaire=8306008
 
-    https://www.insee.fr/fr/statistiques/8305524?sommaire=8306008 [Moyenne 2021 - 2023]
+    Après avoir observer l'augmentation notable du nombre de bachelier. Il y a donc plus d'étudiant dans les filière supérieurs. Voyons comment ces bacheliers sont ensuite répartis.
+
+    Ensuite nous regarderons à partir du niveau d'étude, quels sont les salaires obtenus et tenterons de répondre à la question sutei: Est-ce qu'il y a une course au diplome motivée par le salaire ?
+
+    Données:
+
+    Supérieur: https://www.insee.fr/fr/statistiques/8305504?sommaire=8306008
+
+    Salaire: https://www.insee.fr/fr/statistiques/8305524?sommaire=8306008 [Moyenne 2021 - 2023]
     """)
 
 
@@ -28,25 +35,25 @@ def _():
 
 @app.cell
 def _(os, requests):
-    if "BFE2025-F3.xlsx" not in os.listdir("./"):
+    if "superieur.xlsx" not in os.listdir("./"):
         response = requests.get(
             "https://www.insee.fr/fr/statistiques/fichier/8305504/BFE2025-F3.xlsx"
         )
-        with open("BFE2025-F3.xlsx", "wb") as f:
+        with open("superieur.xlsx", "wb") as f:
             f.write(response.content)
 
-    if "BFE2025-F13.xlsx" not in os.listdir("./"):
+    if "salaire.xlsx" not in os.listdir("./"):
         response = requests.get(
             "https://www.insee.fr/fr/statistiques/fichier/8305524/BFE2025-F13.xlsx"
         )
-        with open("BFE2025-F13.xlsx", "wb") as f:
+        with open("salaire.xlsx", "wb") as f:
             f.write(response.content)
 
 
 @app.cell
 def _(pd):
-    PATH_DIPLOME = "./BFE2025-F3.xlsx"
-    # PATH_SALAIRE = "./BFE2025-F13.xlsx"
+    PATH_DIPLOME = "./superieur.xlsx"
+    # PATH_SALAIRE = "./salaire.xlsx"
 
     df_diplome = pd.read_excel(PATH_DIPLOME, header=2, skipfooter=7)
     # df_salaire = pd.read_excel(PATH_SALAIRE, header=2, skipfooter=4)
