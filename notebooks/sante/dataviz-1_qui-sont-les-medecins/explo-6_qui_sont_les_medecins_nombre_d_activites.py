@@ -24,10 +24,7 @@ def _():
     import marimo as mo
     import polars as pl
 
-    # selectors permet de choisir des colonnes par type (ex. toutes les colonnes de nombres)
-    import polars.selectors as cs
-
-    return cs, mo, pl
+    return mo, pl
 
 
 @app.cell
@@ -58,7 +55,7 @@ def _(mo, pl, table):
     mo.vstack(
         [
             # Nombre de lignes et de colonnes
-            mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
+            mo.md(f"**Dimensions** : {table.height} lignes × {table.width} colonnes"),
             # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10).with_columns(pl.col(pl.Float64).round(2)),
         ]
@@ -81,9 +78,9 @@ def _(pl, table):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(mo, pl, table):
     # Zéros dans chaque colonne de nombres : nombre, puis part (en %)
-    valeurs = table.select(cs.numeric())
+    valeurs = table.select(pl.col(pl.Int64, pl.Float64))
     mo.vstack(
         [
             valeurs.select((pl.all() == 0).sum()),
@@ -93,10 +90,10 @@ def _(cs, mo, pl, table):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Petites valeurs (1 à 9) dans chaque colonne de nombres : si la DREES masquait
     # les petits nombres (secret statistique), il n'y en aurait aucune
-    table.select(cs.numeric().is_between(1, 9).sum())
+    table.select(pl.col(pl.Int64, pl.Float64).is_between(1, 9).sum())
 
 
 @app.cell(hide_code=True)
@@ -111,24 +108,24 @@ def _(mo):
 @app.cell
 def _(mo, pl, table):
     # Tableau avec une ligne par colonne de la table
-    mo.ui.table(
-        [
+    _lignes = []
+    for _colonne in table.columns:
+        _serie = table[_colonne]
+        # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
+        # (sinon la liste serait trop longue à lire)
+        _valeurs = ""
+        if _serie.dtype == pl.String and _serie.n_unique() <= 20:
+            _valeurs = ", ".join(_serie.drop_nulls().unique().sort())
+        _lignes.append(
             {
-                "colonne": c,
-                "nb de valeurs": table[c].n_unique(),
-                "min": str(table[c].min()),
-                "max": str(table[c].max()),
-                # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
-                # (sinon la liste serait trop longue à lire)
-                "valeurs": ", ".join(table[c].drop_nulls().unique().sort())
-                if table[c].dtype == pl.String and table[c].n_unique() <= 20
-                else "",
+                "colonne": _colonne,
+                "nb de valeurs": _serie.n_unique(),
+                "min": str(_serie.min()),
+                "max": str(_serie.max()),
+                "valeurs": _valeurs,
             }
-            for c in table.columns
-        ],
-        page_size=25,
-        selection=None,
-    )
+        )
+    mo.ui.table(_lignes, page_size=25, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -159,18 +156,14 @@ def _(mo, pl, table):
 def _(cle, mo, table):
     # Chaque colonne de la clé est-elle nécessaire ? On la retire et on compte
     # les clés en double (on attend plus de 0 pour chaque colonne)
-    mo.ui.table(
-        [
-            {
-                "colonne retirée": c,
-                "clés en double": table.select([x for x in cle if x != c])
-                .is_duplicated()
-                .sum(),
-            }
-            for c in cle
-        ],
-        selection=None,
-    )
+    _resultats = []
+    for _colonne in cle:
+        # La clé sans cette colonne
+        _cle_reduite = cle.copy()
+        _cle_reduite.remove(_colonne)
+        _doublons = table.select(_cle_reduite).is_duplicated().sum()
+        _resultats.append({"colonne retirée": _colonne, "clés en double": _doublons})
+    mo.ui.table(_resultats, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -183,17 +176,17 @@ def _(mo):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Nombre de valeurs négatives dans chaque colonne de nombres
-    table.select((cs.numeric() < 0).sum())
+    table.select((pl.col(pl.Int64, pl.Float64) < 0).sum())
 
 
 @app.cell
-def _(cs, table):
+def _(cle, table):
     # Les années sont en colonnes : on les passe en lignes (une ligne par année)
     # pour contrôler les totaux sur les 15 années d'un coup
     table_longue = table.unpivot(
-        index=table.select(cs.string()).columns,
+        index=cle,
         variable_name="annee",
         value_name="activites",
     )
@@ -222,11 +215,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Mode d'exercice : Ensemble = Libéral + Salarié : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Mode d'exercice : Ensemble = Libéral + Salarié : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -252,11 +244,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Secteur d'activité : Ensemble = somme des 10 secteurs : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Secteur d'activité : Ensemble = somme des 10 secteurs : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -287,11 +278,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Spécialités agrégées : Ensemble = Médecine générale + Autres spécialités : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Spécialités agrégées : Ensemble = Médecine générale + Autres spécialités : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -320,11 +310,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Spécialités : total de chaque groupe agrégé = somme de ses spécialités : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Spécialités : total de chaque groupe agrégé = somme de ses spécialités : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -352,11 +341,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Région = somme de ses départements : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Région = somme de ses départements : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -386,11 +374,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Territoire (métropole, DROM) = somme de ses régions : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Territoire (métropole, DROM) = somme de ses régions : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -417,11 +404,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"France entière = métropole + DROM : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"France entière = métropole + DROM : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -486,30 +472,37 @@ def _(mo, pl, table_longue):
         pl.col("specialites") == "00-Ensemble",
         pl.col("specialites_agregees") == "00-Ensemble",
     )
+    # Une ligne par année, une colonne par secteur (ou par mode d'exercice)
     _par_secteur = (
         _france.filter(pl.col("mode_exercice") == "0-Ensemble")
+        .pivot(on="secteur_activite", index="annee", values="activites")
         .sort("annee")
-        .with_columns(variation=pl.col("activites").diff().over("secteur_activite"))
-        .pivot(on="annee", index="secteur_activite", values="variation")
-        .sort("secteur_activite")
     )
     _par_mode = (
         _france.filter(pl.col("secteur_activite") == "00-Ensemble")
+        .pivot(on="mode_exercice", index="annee", values="activites")
         .sort("annee")
-        .with_columns(variation=pl.col("activites").diff().over("mode_exercice"))
-        .pivot(on="annee", index="mode_exercice", values="variation")
-        .sort("mode_exercice")
     )
-    mo.vstack([_par_secteur, _par_mode])
+    # diff() : différence avec la ligne du dessus, donc avec l'année précédente
+    # (pl.exclude("annee") : toutes les colonnes sauf l'année)
+    mo.vstack(
+        [
+            _par_secteur.with_columns(pl.exclude("annee").diff()),
+            _par_mode.with_columns(pl.exclude("annee").diff()),
+        ]
+    )
 
 
 @app.cell
-def _(chemin_lake, cs, mo, pl, table):
+def _(chemin_lake, mo, pl, table):
     # Propre à cette table : nombre d'activités par médecin chaque année
     # (activités de cette table / médecins de la table effectifs, France entière, tout « Ensemble »)
     effectifs = pl.read_parquet(
         f"{chemin_lake}/medecins_rpps_2012_2026_effectifs/*.parquet"
     )
+    # Pour chaque table : la ligne de total, années passées en lignes,
+    # puis l'année (str.tail(4) : les 4 derniers caractères du nom de colonne)
+    # pour relier les deux tables
     _medecins = (
         effectifs.filter(
             pl.col("territoire") == "0-France entière",
@@ -521,8 +514,10 @@ def _(chemin_lake, cs, mo, pl, table):
             pl.col("tranche_age") == "00-Ensemble",
             pl.col("sexe") == "0-Ensemble",
         )
-        .select(cs.numeric())
+        .select(pl.col(pl.Int64))
         .unpivot(value_name="medecins")
+        .with_columns(annee=pl.col("variable").str.tail(4))
+        .select("annee", "medecins")
     )
     _activites = (
         table.filter(
@@ -534,10 +529,12 @@ def _(chemin_lake, cs, mo, pl, table):
             pl.col("specialites") == "00-Ensemble",
             pl.col("specialites_agregees") == "00-Ensemble",
         )
-        .select(cs.numeric())
+        .select(pl.col(pl.Int64))
         .unpivot(value_name="activites")
+        .with_columns(annee=pl.col("variable").str.tail(4))
+        .select("annee", "activites")
     )
-    _ratio = pl.concat([_activites, _medecins.select("medecins")], how="horizontal")
+    _ratio = _activites.join(_medecins, on="annee").sort("annee")
     mo.ui.table(
         _ratio.with_columns(
             activites_par_medecin=(pl.col("activites") / pl.col("medecins")).round(2),
@@ -589,20 +586,15 @@ def _(mo, table):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(cle, mo, pl, table):
     # Propre à cette table : libellés au format irrégulier, dans toutes les colonnes texte
     # (espace au début ou à la fin, ou tiret entouré d'espaces « - »)
+    # unpivot met tous les libellés dans une seule colonne, avec le nom de leur colonne
+    _libelles = table.select(cle).unpivot(variable_name="colonne", value_name="libelle")
     mo.ui.table(
-        pl.concat(
-            [
-                table.select(pl.lit(c).alias("colonne"), pl.col(c).alias("libelle"))
-                .unique()
-                .filter(
-                    (pl.col("libelle") != pl.col("libelle").str.strip_chars())
-                    | pl.col("libelle").str.contains(" - ", literal=True)
-                )
-                for c in table.select(cs.string()).columns
-            ]
+        _libelles.unique().filter(
+            (pl.col("libelle") != pl.col("libelle").str.strip_chars())
+            | pl.col("libelle").str.contains(" - ", literal=True)
         ),
         selection=None,
     )
@@ -611,19 +603,18 @@ def _(cs, mo, pl, table):
 @app.cell
 def _(effectifs, mo, table):
     # Propre à cette table : mêmes libellés de région et de département que la table effectifs ?
-    _comparaison = [
-        {
-            "colonne": c,
-            "seulement dans cette table": ", ".join(
-                sorted(set(table[c].unique()) - set(effectifs[c].unique()))
-            ),
-            "seulement dans effectifs": ", ".join(
-                sorted(set(effectifs[c].unique()) - set(table[c].unique()))
-            ),
-        }
-        for c in ["region", "departement"]
-    ]
-    mo.ui.table(_comparaison, selection=None)
+    # set() : les libellés sans doublon ; a - b : ce qui est dans a et pas dans b
+    # sorted() : le résultat sous forme de liste triée ([] si rien)
+    _regions_ici = set(table["region"])
+    _regions_effectifs = set(effectifs["region"])
+    _deps_ici = set(table["departement"])
+    _deps_effectifs = set(effectifs["departement"])
+    mo.md(f"""
+    - Régions seulement dans cette table : {sorted(_regions_ici - _regions_effectifs)}
+    - Régions seulement dans effectifs : {sorted(_regions_effectifs - _regions_ici)}
+    - Départements seulement dans cette table : {sorted(_deps_ici - _deps_effectifs)}
+    - Départements seulement dans effectifs : {sorted(_deps_effectifs - _deps_ici)}
+    """)
 
 
 @app.cell(hide_code=True)
@@ -675,30 +666,35 @@ def _(mo):
 
 
 @app.cell
-def _(pl, table):
+def _(mo, pl, table):
     # Répartition des activités par secteur en 2012 et en 2026 (en %), France entière,
-    # tous modes d'exercice, pour tous les médecins et pour les généralistes
-    table.filter(
+    # tous modes d'exercice : d'abord tous les médecins, puis les généralistes
+    _secteurs = table.filter(
         pl.col("territoire") == "0-France entière",
         pl.col("mode_exercice") == "0-Ensemble",
         pl.col("secteur_activite") != "00-Ensemble",
-        # Tous les médecins, ou les généralistes
-        (pl.col("specialites_agregees") == "00-Ensemble")
-        | (pl.col("specialites") == "01-Médecine générale"),
-    ).select(
-        "specialites",
-        "secteur_activite",
-        part_2012=(
-            pl.col("activit_s_2012")
-            / pl.col("activit_s_2012").sum().over("specialites")
-            * 100
-        ).round(1),
-        part_2026=(
-            pl.col("activit_s_2026")
-            / pl.col("activit_s_2026").sum().over("specialites")
-            * 100
-        ).round(1),
-    ).sort("specialites", "secteur_activite")
+    )
+    _tous = _secteurs.filter(pl.col("specialites_agregees") == "00-Ensemble")
+    _generalistes = _secteurs.filter(pl.col("specialites") == "01-Médecine générale")
+
+    # Part = activités du secteur / total des activités * 100
+    _parts = [
+        pl.col("secteur_activite"),
+        (pl.col("activit_s_2012") / pl.col("activit_s_2012").sum() * 100)
+        .round(1)
+        .alias("part_2012"),
+        (pl.col("activit_s_2026") / pl.col("activit_s_2026").sum() * 100)
+        .round(1)
+        .alias("part_2026"),
+    ]
+    mo.vstack(
+        [
+            mo.md("**Tous les médecins**"),
+            _tous.select(_parts).sort("secteur_activite"),
+            mo.md("**Généralistes**"),
+            _generalistes.select(_parts).sort("secteur_activite"),
+        ]
+    )
 
 
 @app.cell(hide_code=True)

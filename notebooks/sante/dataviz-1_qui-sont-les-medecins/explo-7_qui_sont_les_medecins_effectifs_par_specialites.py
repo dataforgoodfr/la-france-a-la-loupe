@@ -24,10 +24,7 @@ def _():
     import marimo as mo
     import polars as pl
 
-    # selectors permet de choisir des colonnes par type (ex. toutes les colonnes de nombres)
-    import polars.selectors as cs
-
-    return cs, mo, pl
+    return mo, pl
 
 
 @app.cell
@@ -58,7 +55,7 @@ def _(mo, pl, table):
     mo.vstack(
         [
             # Nombre de lignes et de colonnes
-            mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
+            mo.md(f"**Dimensions** : {table.height} lignes × {table.width} colonnes"),
             # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10).with_columns(pl.col(pl.Float64).round(2)),
         ]
@@ -81,9 +78,9 @@ def _(pl, table):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(mo, pl, table):
     # Zéros dans chaque colonne de nombres : nombre, puis part (en %)
-    valeurs = table.select(cs.numeric())
+    valeurs = table.select(pl.col(pl.Int64, pl.Float64))
     mo.vstack(
         [
             valeurs.select((pl.all() == 0).sum()),
@@ -104,24 +101,24 @@ def _(mo):
 @app.cell
 def _(mo, pl, table):
     # Tableau avec une ligne par colonne de la table
-    mo.ui.table(
-        [
+    _lignes = []
+    for _colonne in table.columns:
+        _serie = table[_colonne]
+        # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
+        # (sinon la liste serait trop longue à lire)
+        _valeurs = ""
+        if _serie.dtype == pl.String and _serie.n_unique() <= 20:
+            _valeurs = ", ".join(_serie.drop_nulls().unique().sort())
+        _lignes.append(
             {
-                "colonne": c,
-                "nb de valeurs": table[c].n_unique(),
-                "min": str(table[c].min()),
-                "max": str(table[c].max()),
-                # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
-                # (sinon la liste serait trop longue à lire)
-                "valeurs": ", ".join(table[c].drop_nulls().unique().sort())
-                if table[c].dtype == pl.String and table[c].n_unique() <= 20
-                else "",
+                "colonne": _colonne,
+                "nb de valeurs": _serie.n_unique(),
+                "min": str(_serie.min()),
+                "max": str(_serie.max()),
+                "valeurs": _valeurs,
             }
-            for c in table.columns
-        ],
-        page_size=25,
-        selection=None,
-    )
+        )
+    mo.ui.table(_lignes, page_size=25, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -157,20 +154,20 @@ def _(mo):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Nombre de valeurs négatives dans chaque colonne de nombres
-    table.select((cs.numeric() < 0).sum())
+    table.select((pl.col(pl.Int64, pl.Float64) < 0).sum())
 
 
 @app.cell
-def _(cs, pl, table):
+def _(pl, table):
     # Les années sont en colonnes : on les passe en lignes (une ligne par année)
     # pour contrôler les totaux sur les 15 années d'un coup
     table_longue = table.unpivot(
-        index=table.select(cs.string()).columns,
+        index=table.select(pl.col(pl.String)).columns,
         variable_name="annee",
         value_name="effectif",
-    ).with_columns(pl.col("annee").str.slice(-4))
+    ).with_columns(pl.col("annee").str.tail(4))
     return (table_longue,)
 
 
@@ -191,11 +188,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Qualifications détaillées -> spécialité : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Qualifications détaillées -> spécialité : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -219,11 +215,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Spécialités -> groupe agrégé : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Spécialités -> groupe agrégé : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -244,11 +239,10 @@ def _(mo, pl, table_longue):
     _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
     _comparaison = _totaux.join(_sommes, on=_cles)
     _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
-    # Groupes de détail qui n'ont pas de ligne de total (on attend 0) :
-    # how="anti" garde les lignes de _sommes qui n'ont pas de correspondance dans _totaux
-    _sans_total = _sommes.join(_totaux, on=_cles, how="anti")
+    # Si les 3 nombres affichés sont égaux, chaque total a un détail
+    # et chaque groupe de détail a un total
     mo.md(
-        f"Groupes agrégés -> total : lignes de total {_totaux.height} ; combinaisons comparées : {_comparaison.height} ; détails sans total : {_sans_total.height} ; écarts : **{_ecarts.height}**"
+        f"Groupes agrégés -> total : lignes de total {_totaux.height} ; groupes de détail : {_sommes.height} ; combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -290,28 +284,37 @@ def _(pl, table_longue):
             pl.col("specialites") != "00-Ensemble",
             pl.col("specialites_detaillees") == "Ensemble",
         )
+        # Une ligne par année, une colonne par spécialité
+        .pivot(on="specialites", index="annee", values="effectif")
         .sort("annee")
-        .with_columns(variation=pl.col("effectif").diff().over("specialites"))
-        .pivot(on="annee", index="specialites", values="variation")
-        .sort("specialites")
+        # diff() : différence avec la ligne du dessus, donc avec l'année précédente
+        # (pl.exclude("annee") : toutes les colonnes sauf l'année)
+        .with_columns(pl.exclude("annee").diff())
     )
 
 
 @app.cell
-def _(pl, table_longue):
+def _(pl, table, table_longue):
     # Propre à cette table : qualifications détaillées absentes en 2012 (effectif à 0),
     # avec la première année où elles comptent au moins un médecin
-    (
-        table_longue.filter(pl.col("specialites_detaillees") != "Ensemble")
-        .group_by("specialites", "specialites_detaillees")
-        .agg(
-            effectif_2012=pl.col("effectif").filter(pl.col("annee") == "2012").first(),
-            premiere_annee=pl.col("annee").filter(pl.col("effectif") > 0).min(),
-            effectif_2026=pl.col("effectif").filter(pl.col("annee") == "2026").first(),
+    _absentes_2012 = table.filter(
+        pl.col("specialites_detaillees") != "Ensemble",
+        pl.col("effectif_2012") == 0,
+    ).select("specialites", "specialites_detaillees", "effectif_2012", "effectif_2026")
+
+    # Première année avec au moins un médecin : la plus petite année où l'effectif > 0
+    _premiere_annee = (
+        table_longue.filter(
+            pl.col("specialites_detaillees") != "Ensemble", pl.col("effectif") > 0
         )
-        .filter(pl.col("effectif_2012") == 0)
-        .sort("premiere_annee", "specialites_detaillees")
+        .group_by("specialites", "specialites_detaillees")
+        .agg(premiere_annee=pl.col("annee").min())
     )
+
+    # how="left" : on garde toutes les qualifications absentes en 2012
+    _absentes_2012.join(
+        _premiere_annee, on=["specialites", "specialites_detaillees"], how="left"
+    ).sort("premiere_annee", "specialites_detaillees")
 
 
 @app.cell(hide_code=True)
@@ -371,21 +374,21 @@ def _(mo):
 @app.cell
 def _(pl, table):
     # Part de chaque spécialité dans l'ensemble des médecins, en 2012 et en 2026 (en %)
-    table.filter(
+    _specialites = table.filter(
         pl.col("specialites") != "00-Ensemble",
         pl.col("specialites_detaillees") == "Ensemble",
-    ).select(
-        "specialites",
-        "effectif_2012",
-        "effectif_2026",
-        part_2012=(pl.col("effectif_2012") / pl.col("effectif_2012").sum() * 100).round(
-            1
-        ),
-        part_2026=(pl.col("effectif_2026") / pl.col("effectif_2026").sum() * 100).round(
-            1
-        ),
+    ).select("specialites", "effectif_2012", "effectif_2026")
+
+    _total_2012 = _specialites["effectif_2012"].sum()
+    _total_2026 = _specialites["effectif_2026"].sum()
+    _specialites.with_columns(
+        part_2012=(pl.col("effectif_2012") / _total_2012 * 100).round(1),
+        part_2026=(pl.col("effectif_2026") / _total_2026 * 100).round(1),
+        # Évolution de l'effectif entre 2012 et 2026, en %
         evolution_pct=(
-            (pl.col("effectif_2026") / pl.col("effectif_2012") - 1) * 100
+            (pl.col("effectif_2026") - pl.col("effectif_2012"))
+            / pl.col("effectif_2012")
+            * 100
         ).round(1),
     ).sort("specialites")
 
@@ -405,7 +408,7 @@ def _(mo):
     ## 5. Conclusion
 
     - **Verdict** : table fiable (2.2, 2.4, 2.5 ; 242185 médecins en 2026 comme la DREES, 3). Peu utile pour la DV1 : elle ne fait que détailler les spécialités, en France entière.
-    - **Pièges** : la nomenclature change (2.6) : ne pas comparer les qualifications détaillées dans le temps ; le total s'écrit « 0-Ensemble » ici et « 00-Ensemble » dans `effectifs` (voir le notebook `qui_sont_les_medecins.py`).
+    - **Pièges** : la nomenclature change (2.6) : ne pas comparer les qualifications détaillées dans le temps ; le total s'écrit « 0-Ensemble » ici et « 00-Ensemble » dans `effectifs` (voir le notebook `explo-1_qui_sont_les_medecins_effectifs.py`).
     - **Nettoyages** : séparer code et libellé ; corriger « A0tomie », « néo0tologie », « CHIRURGIE ORALE » (2.7) ; harmoniser le total avec `effectifs` ; passer les années en lignes.
     - **Questions ouvertes** : creux de 2019 (+18 médecins), présent dans presque toutes les spécialités (2.6) ; hausses de 2024 à 2026.
     - **Pistes** : à garder seulement si la DV1 veut un niveau plus fin que les 14 spécialités, en France entière.

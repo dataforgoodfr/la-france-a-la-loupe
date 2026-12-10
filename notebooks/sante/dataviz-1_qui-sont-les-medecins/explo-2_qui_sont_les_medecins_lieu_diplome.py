@@ -24,10 +24,7 @@ def _():
     import marimo as mo
     import polars as pl
 
-    # selectors permet de choisir des colonnes par type (ex. toutes les colonnes de nombres)
-    import polars.selectors as cs
-
-    return cs, mo, pl
+    return mo, pl
 
 
 @app.cell
@@ -58,7 +55,7 @@ def _(mo, table):
     mo.vstack(
         [
             # Nombre de lignes et de colonnes
-            mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
+            mo.md(f"**Dimensions** : {table.height} lignes × {table.width} colonnes"),
             # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10),
         ]
@@ -81,9 +78,9 @@ def _(pl, table):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Part des effectifs égaux à 0 (en %) : nombre de zéros / nombre total de cases de nombres
-    effectifs_seuls = table.select(cs.numeric())
+    effectifs_seuls = table.select(pl.col(pl.Int64, pl.Float64))
     nb_zeros = (effectifs_seuls == 0).sum().sum_horizontal()[0]
     nb_cases = effectifs_seuls.height * effectifs_seuls.width
     round(nb_zeros / nb_cases * 100, 1)
@@ -101,24 +98,24 @@ def _(mo):
 @app.cell
 def _(mo, pl, table):
     # Tableau avec une ligne par colonne de la table
-    mo.ui.table(
-        [
+    _lignes = []
+    for _colonne in table.columns:
+        _serie = table[_colonne]
+        # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
+        # (sinon la liste serait trop longue à lire)
+        _valeurs = ""
+        if _serie.dtype == pl.String and _serie.n_unique() <= 20:
+            _valeurs = ", ".join(_serie.drop_nulls().unique().sort())
+        _lignes.append(
             {
-                "colonne": c,
-                "nb de valeurs": table[c].n_unique(),
-                "min": str(table[c].min()),
-                "max": str(table[c].max()),
-                # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
-                # (sinon la liste serait trop longue à lire)
-                "valeurs": ", ".join(table[c].drop_nulls().unique().sort())
-                if table[c].dtype == pl.String and table[c].n_unique() <= 20
-                else "",
+                "colonne": _colonne,
+                "nb de valeurs": _serie.n_unique(),
+                "min": str(_serie.min()),
+                "max": str(_serie.max()),
+                "valeurs": _valeurs,
             }
-            for c in table.columns
-        ],
-        page_size=25,
-        selection=None,
-    )
+        )
+    mo.ui.table(_lignes, page_size=25, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -159,52 +156,99 @@ def _(mo):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Nombre de valeurs négatives dans chaque colonne de nombres (on attend 0)
-    table.select((cs.numeric() < 0).sum())
+    table.select((pl.col(pl.Int64, pl.Float64) < 0).sum())
 
 
 @app.cell
-def _(cle, mo, pl, table):
-    # Vérifier qu'une ligne de total est bien égale à la somme du détail.
-    # Le contrôle est écrit une fois dans une fonction, puis appliqué à chaque colonne.
-    colonne_valeur = "effectif_2026"
+def _(mo, pl, table):
+    # Vérifier qu'une ligne de total est égale à la somme de son détail (2026)
+    # Région de diplôme : Ensemble = somme des régions de diplôme
+    _totaux = table.filter(pl.col("region_diplome") == "00-Ensemble")
+    _detail = table.filter(pl.col("region_diplome") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "region",
+        "specialites_agregees",
+        "specialites",
+    ]
+    _valeur = "effectif_2026"
 
-    def controle_total(colonne_testee, valeur_total, lignes):
-        # Les autres colonnes de la clé servent à associer chaque total à son détail
-        autres_colonnes = [c for c in cle if c != colonne_testee]
-
-        # D'un côté, les lignes de total
-        totaux = lignes.filter(pl.col(colonne_testee) == valeur_total).select(
-            autres_colonnes + [colonne_valeur]
-        )
-        # De l'autre, la somme des lignes de détail
-        sommes = (
-            lignes.filter(pl.col(colonne_testee) != valeur_total)
-            .group_by(autres_colonnes)
-            .agg(pl.col(colonne_valeur).sum().alias("somme_detail"))
-        )
-        # On met les deux côte à côte et on compte les lignes où ils sont différents
-        comparaison = totaux.join(sommes, on=autres_colonnes)
-        ecarts = comparaison.filter(pl.col(colonne_valeur) != pl.col("somme_detail"))
-        return f"| {colonne_testee} | {valeur_total} | {comparaison.height:,} | **{ecarts.height}** |"
-
-    # Pour specialites_agregees, on garde seulement les lignes « toutes spécialités »
-    # (specialites = 00-Ensemble), sinon on mélangerait les deux niveaux de spécialité
-    lignes_toutes_specialites = table.filter(pl.col("specialites") == "00-Ensemble")
-
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
     mo.md(
-        "| Colonne | Valeur de total | Combinaisons comparées | Écarts |\n"
-        "|---|---|---|---|\n"
-        + controle_total("region_diplome", "00-Ensemble", table)
-        + "\n"
-        + controle_total("region", "00-Ensemble", table)
-        + "\n"
-        + controle_total("specialites", "00-Ensemble", table)
-        + "\n"
-        + controle_total(
-            "specialites_agregees", "0-Ensemble", lignes_toutes_specialites
-        )
+        f"Région de diplôme : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Région d'activité : Ensemble = somme des régions
+    _totaux = table.filter(pl.col("region") == "00-Ensemble")
+    _detail = table.filter(pl.col("region") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "region_diplome",
+        "specialites_agregees",
+        "specialites",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Région d'activité : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Spécialités : Ensemble = somme des spécialités
+    _totaux = table.filter(pl.col("specialites") == "00-Ensemble")
+    _detail = table.filter(pl.col("specialites") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "region",
+        "region_diplome",
+        "specialites_agregees",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Spécialités : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Spécialités agrégées : Ensemble = Médecine générale + Autres spécialités
+    # On ne garde que les lignes « toutes spécialités », sinon on mélangerait les deux niveaux
+    _lignes = table.filter(pl.col("specialites") == "00-Ensemble")
+    _totaux = _lignes.filter(pl.col("specialites_agregees") == "0-Ensemble")
+    _detail = _lignes.filter(pl.col("specialites_agregees") != "0-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "region",
+        "region_diplome",
+        "specialites",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Spécialités agrégées : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
 
 
@@ -218,7 +262,7 @@ def _(mo):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(mo, pl, table):
     # Garder la ligne où chaque colonne de découpage est à sa valeur de total
     ligne_total = table.filter(
         pl.col("region") == "00-Ensemble",
@@ -230,7 +274,7 @@ def _(cs, mo, pl, table):
     # Passer les colonnes d'années en lignes (une ligne par année),
     # puis calculer l'écart avec l'année précédente
     evolution = (
-        ligne_total.select(cs.numeric())
+        ligne_total.select(pl.col(pl.Int64, pl.Float64))
         .unpivot(variable_name="annee", value_name="valeur")
         .with_columns(variation=pl.col("valeur").diff())
     )
@@ -239,7 +283,7 @@ def _(cs, mo, pl, table):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(mo, pl, table):
     # Propre à cette table : évolution des diplômés à l'étranger et des régions inconnues
     # On garde la France entière et toutes les spécialités, puis les deux catégories
     categories = table.filter(
@@ -251,7 +295,7 @@ def _(cs, mo, pl, table):
 
     # Une ligne par année, une colonne par catégorie
     evolution_categories = (
-        categories.select("region_diplome", cs.numeric())
+        categories.select("region_diplome", pl.col(pl.Int64, pl.Float64))
         .unpivot(index="region_diplome", variable_name="annee", value_name="valeur")
         .pivot(on="region_diplome", index="annee", values="valeur")
     )
@@ -314,14 +358,10 @@ def _(pl, table):
     etranger = france_par_diplome.filter(pl.col("region_diplome") == "99-Etranger")
 
     # Part = diplômés à l'étranger / total, en pourcentage arrondi à 1 chiffre
-    {
-        "part 2012 (%)": round(
-            etranger["effectif_2012"][0] / total["effectif_2012"][0] * 100, 1
-        ),
-        "part 2026 (%)": round(
-            etranger["effectif_2026"][0] / total["effectif_2026"][0] * 100, 1
-        ),
-    }
+    # ([0] : la valeur de la seule ligne)
+    _part_2012 = etranger["effectif_2012"][0] / total["effectif_2012"][0] * 100
+    _part_2026 = etranger["effectif_2026"][0] / total["effectif_2026"][0] * 100
+    {"part 2012 (%)": round(_part_2012, 1), "part 2026 (%)": round(_part_2026, 1)}
 
 
 @app.cell(hide_code=True)

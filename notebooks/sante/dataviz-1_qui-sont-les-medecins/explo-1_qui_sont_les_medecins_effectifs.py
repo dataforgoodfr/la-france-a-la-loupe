@@ -56,22 +56,13 @@ def _(mo):
 
 @app.cell
 def _(effectifs, mo):
-    # Dimensions, liste des colonnes avec leur type, et aperçu des 10 premières lignes
+    # Dimensions et aperçu des 10 premières lignes
     mo.vstack(
         [
             mo.md(
-                f"**Dimensions** : {effectifs.height:,} lignes × {effectifs.width} colonnes"
+                f"**Dimensions** : {effectifs.height} lignes × {effectifs.width} colonnes"
             ),
-            mo.md("**Colonnes et types**"),
-            mo.ui.table(
-                [
-                    {"colonne": nom, "type": str(type_)}
-                    for nom, type_ in effectifs.schema.items()
-                ],
-                page_size=10,
-                selection=None,
-            ),
-            mo.md("**10 premières lignes**"),
+            # Aperçu des 10 premières lignes, avec le type de chaque colonne
             effectifs.head(10),
         ]
     )
@@ -157,170 +148,215 @@ def _(mo):
 
 
 @app.cell
-def _(cle, effectifs, mo, pl):
-    # Sexe : pour chaque combinaison des autres colonnes, le total « 0-Ensemble »
-    # doit être égal à la somme hommes + femmes (vérifié sur 2026)
-    autres_cols = [c for c in cle if c != "sexe"]
-    totaux_sexe = effectifs.filter(pl.col("sexe") == "0-Ensemble").select(
-        autres_cols + ["effectif_2026"]
-    )
-    sommes_sexe = (
-        effectifs.filter(pl.col("sexe") != "0-Ensemble")
-        .group_by(autres_cols)
-        .agg(pl.col("effectif_2026").sum().alias("somme_hommes_femmes"))
-    )
-    comparaison_sexe = totaux_sexe.join(sommes_sexe, on=autres_cols)
-    ecarts_sexe = comparaison_sexe.filter(
-        pl.col("effectif_2026") != pl.col("somme_hommes_femmes")
-    )
-    mo.md(f"""
-    - Combinaisons comparées : **{comparaison_sexe.height:,}**
-    - Écarts entre total ensemble et somme hommes + femmes : **{ecarts_sexe.height}**
-    """)
-
-
-@app.cell
-def _(cle, effectifs, mo, pl):
-    # Âge : total « 00-Ensemble » = somme des 11 tranches d'âge (même méthode que pour le sexe)
-    autres_cols_age = [c for c in cle if c != "tranche_age"]
-    totaux_age = effectifs.filter(pl.col("tranche_age") == "00-Ensemble").select(
-        autres_cols_age + ["effectif_2026"]
-    )
-    sommes_age = (
-        effectifs.filter(pl.col("tranche_age") != "00-Ensemble")
-        .group_by(autres_cols_age)
-        .agg(pl.col("effectif_2026").sum().alias("somme_tranches"))
-    )
-    comparaison_age = totaux_age.join(sommes_age, on=autres_cols_age)
-    ecarts_age = comparaison_age.filter(
-        pl.col("effectif_2026") != pl.col("somme_tranches")
-    )
-    mo.md(f"""
-    - Combinaisons comparées : **{comparaison_age.height:,}**
-    - Écarts entre total ensemble et somme des tranches d'âge : **{ecarts_age.height}**
-    """)
-
-
-@app.cell
-def _(cle, effectifs, mo, pl):
-    # Mode d'exercice : total « 0-Ensemble » = somme des 4 modes (même méthode)
-    autres_cols_exercice = [c for c in cle if c != "exercice"]
-    totaux_exercice = effectifs.filter(pl.col("exercice") == "0-Ensemble").select(
-        autres_cols_exercice + ["effectif_2026"]
-    )
-    sommes_exercice = (
-        effectifs.filter(pl.col("exercice") != "0-Ensemble")
-        .group_by(autres_cols_exercice)
-        .agg(pl.col("effectif_2026").sum().alias("somme_modes"))
-    )
-    comparaison_exercice = totaux_exercice.join(
-        sommes_exercice, on=autres_cols_exercice
-    )
-    ecarts_exercice = comparaison_exercice.filter(
-        pl.col("effectif_2026") != pl.col("somme_modes")
-    )
-    mo.md(f"""
-    - Combinaisons comparées : **{comparaison_exercice.height:,}**
-    - Écarts entre total ensemble et somme des modes d'exercice : **{ecarts_exercice.height}**
-    """)
-
-
-@app.cell
-def _(cle, effectifs, mo, pl):
-    # Niveau fin : dans chaque groupe agrégé, total = somme des spécialités détaillées
-    autres_cols_spe = [c for c in cle if c != "specialites"]
-    totaux_spe = effectifs.filter(pl.col("specialites") == "00-Ensemble").select(
-        autres_cols_spe + ["effectif_2026"]
-    )
-    sommes_spe = (
-        effectifs.filter(pl.col("specialites") != "00-Ensemble")
-        .group_by(autres_cols_spe)
-        .agg(pl.col("effectif_2026").sum().alias("somme_specialites"))
-    )
-    comparaison_spe = totaux_spe.join(sommes_spe, on=autres_cols_spe)
-    ecarts_spe = comparaison_spe.filter(
-        pl.col("effectif_2026") != pl.col("somme_specialites")
-    )
-
-    # Niveau agrégé : total général = Médecine générale + Autres spécialités
-    autres_cols_agr = [
-        c for c in cle if c not in ("specialites", "specialites_agregees")
+def _(effectifs, mo, pl):
+    # Sexe : le total « 0-Ensemble » doit être égal à Hommes + Femmes (vérifié sur 2026)
+    _totaux = effectifs.filter(pl.col("sexe") == "0-Ensemble")
+    _detail = effectifs.filter(pl.col("sexe") != "0-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "tranche_age",
     ]
-    lignes_totaux_spe = effectifs.filter(pl.col("specialites") == "00-Ensemble")
-    totaux_agr = lignes_totaux_spe.filter(
-        pl.col("specialites_agregees") == "00-Ensemble"
-    ).select(autres_cols_agr + ["effectif_2026"])
-    sommes_agr = (
-        lignes_totaux_spe.filter(pl.col("specialites_agregees") != "00-Ensemble")
-        .group_by(autres_cols_agr)
-        .agg(pl.col("effectif_2026").sum().alias("somme_mg_autres"))
-    )
-    comparaison_agr = totaux_agr.join(sommes_agr, on=autres_cols_agr)
-    ecarts_agr = comparaison_agr.filter(
-        pl.col("effectif_2026") != pl.col("somme_mg_autres")
-    )
+    _valeur = "effectif_2026"
 
-    mo.md(f"""
-    **Niveau fin (spécialités détaillées)**
-    - Combinaisons comparées : **{comparaison_spe.height:,}**
-    - Écarts : **{ecarts_spe.height}**
-
-    **Niveau agrégé (Médecine générale + Autres)**
-    - Combinaisons comparées : **{comparaison_agr.height:,}**
-    - Écarts : **{ecarts_agr.height}**
-    """)
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Sexe : Ensemble = Hommes + Femmes : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
 
 
 @app.cell
-def _(cle, effectifs, mo, pl):
-    # 1. Région = somme de ses départements
-    cols_dep = [c for c in cle if c != "departement"]
-    totaux_dep = effectifs.filter(pl.col("departement") == "000-Ensemble").select(
-        cols_dep + ["effectif_2026"]
-    )
-    sommes_dep = (
-        effectifs.filter(pl.col("departement") != "000-Ensemble")
-        .group_by(cols_dep)
-        .agg(pl.col("effectif_2026").sum().alias("somme"))
-    )
-    comparaison_dep = totaux_dep.join(sommes_dep, on=cols_dep)
-    ecarts_dep = comparaison_dep.filter(pl.col("effectif_2026") != pl.col("somme"))
+def _(effectifs, mo, pl):
+    # Âge : le total « 00-Ensemble » doit être égal à la somme des 11 tranches d'âge
+    _totaux = effectifs.filter(pl.col("tranche_age") == "00-Ensemble")
+    _detail = effectifs.filter(pl.col("tranche_age") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
 
-    # 2. Territoire = somme de ses régions (sur les lignes total département)
-    cols_reg = [c for c in cle if c not in ("departement", "region")]
-    lignes_reg = effectifs.filter(pl.col("departement") == "000-Ensemble")
-    totaux_reg = lignes_reg.filter(pl.col("region") == "00-Ensemble").select(
-        cols_reg + ["effectif_2026"]
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Âge : Ensemble = somme des tranches d'âge : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
-    sommes_reg = (
-        lignes_reg.filter(pl.col("region") != "00-Ensemble")
-        .group_by(cols_reg)
-        .agg(pl.col("effectif_2026").sum().alias("somme"))
-    )
-    comparaison_reg = totaux_reg.join(sommes_reg, on=cols_reg)
-    ecarts_reg = comparaison_reg.filter(pl.col("effectif_2026") != pl.col("somme"))
 
-    # 3. France entière = métropole + DROM + COM/étranger
-    cols_ter = [c for c in cle if c not in ("departement", "region", "territoire")]
-    lignes_ter = lignes_reg.filter(pl.col("region") == "00-Ensemble")
-    totaux_ter = lignes_ter.filter(pl.col("territoire") == "0-France entière").select(
-        cols_ter + ["effectif_2026"]
-    )
-    sommes_ter = (
-        lignes_ter.filter(pl.col("territoire") != "0-France entière")
-        .group_by(cols_ter)
-        .agg(pl.col("effectif_2026").sum().alias("somme"))
-    )
-    comparaison_ter = totaux_ter.join(sommes_ter, on=cols_ter)
-    ecarts_ter = comparaison_ter.filter(pl.col("effectif_2026") != pl.col("somme"))
 
-    mo.md(f"""
-    | Emboîtement | Combinaisons comparées | Écarts |
-    |---|---|---|
-    | Région = somme des départements | {comparaison_dep.height:,} | **{ecarts_dep.height}** |
-    | Territoire = somme des régions | {comparaison_reg.height:,} | **{ecarts_reg.height}** |
-    | France entière = métropole + DROM + COM | {comparaison_ter.height:,} | **{ecarts_ter.height}** |
-    """)
+@app.cell
+def _(effectifs, mo, pl):
+    # Mode d'exercice : le total « 0-Ensemble » doit être égal à la somme des 4 modes
+    _totaux = effectifs.filter(pl.col("exercice") == "0-Ensemble")
+    _detail = effectifs.filter(pl.col("exercice") != "0-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "specialites",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Mode d'exercice : Ensemble = somme des 4 modes : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(effectifs, mo, pl):
+    # Spécialités, niveau fin : dans chaque groupe agrégé, total = somme des spécialités
+    _totaux = effectifs.filter(pl.col("specialites") == "00-Ensemble")
+    _detail = effectifs.filter(pl.col("specialites") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Niveau fin (spécialités détaillées) : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(effectifs, mo, pl):
+    # Spécialités, niveau agrégé : total général = Médecine générale + Autres spécialités
+    # On ne garde que les lignes de total des spécialités (specialites = 00-Ensemble)
+    _lignes = effectifs.filter(pl.col("specialites") == "00-Ensemble")
+    _totaux = _lignes.filter(pl.col("specialites_agregees") == "00-Ensemble")
+    _detail = _lignes.filter(pl.col("specialites_agregees") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Niveau agrégé (Médecine générale + Autres) : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(effectifs, mo, pl):
+    # Région = somme de ses départements
+    _totaux = effectifs.filter(pl.col("departement") == "000-Ensemble")
+    _detail = effectifs.filter(pl.col("departement") != "000-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Région = somme des départements : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(effectifs, mo, pl):
+    # Territoire = somme de ses régions
+    # On ne garde que les lignes de total département
+    _lignes = effectifs.filter(pl.col("departement") == "000-Ensemble")
+    _totaux = _lignes.filter(pl.col("region") == "00-Ensemble")
+    _detail = _lignes.filter(pl.col("region") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Territoire = somme des régions : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(effectifs, mo, pl):
+    # France entière = métropole + DROM + COM
+    # On ne garde que les lignes de total département et région
+    _lignes = effectifs.filter(
+        pl.col("departement") == "000-Ensemble", pl.col("region") == "00-Ensemble"
+    )
+    _totaux = _lignes.filter(pl.col("territoire") == "0-France entière")
+    _detail = _lignes.filter(pl.col("territoire") != "0-France entière")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "effectif_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"France entière = métropole + DROM + COM : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
 
 
 @app.cell(hide_code=True)
@@ -358,23 +394,25 @@ def _(mo):
 
 @app.cell
 def _(effectifs, mo, pl):
-    # Une ligne par colonne : nb de valeurs, min, max, et la liste des valeurs si elle est courte
-    mo.ui.table(
-        [
+    # Tableau avec une ligne par colonne de la table
+    _lignes = []
+    for _colonne in effectifs.columns:
+        _serie = effectifs[_colonne]
+        # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
+        # (sinon la liste serait trop longue à lire)
+        _valeurs = ""
+        if _serie.dtype == pl.String and _serie.n_unique() <= 20:
+            _valeurs = ", ".join(_serie.drop_nulls().unique().sort())
+        _lignes.append(
             {
-                "colonne": c,
-                "nb de valeurs": effectifs[c].n_unique(),
-                "min": str(effectifs[c].min()),
-                "max": str(effectifs[c].max()),
-                "valeurs": ", ".join(effectifs[c].unique().sort())
-                if effectifs[c].dtype == pl.String and effectifs[c].n_unique() <= 20
-                else "",
+                "colonne": _colonne,
+                "nb de valeurs": _serie.n_unique(),
+                "min": str(_serie.min()),
+                "max": str(_serie.max()),
+                "valeurs": _valeurs,
             }
-            for c in effectifs.columns
-        ],
-        page_size=25,
-        selection=None,
-    )
+        )
+    mo.ui.table(_lignes, page_size=25, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -489,13 +527,12 @@ def _(effectifs, pl):
         pl.col("sexe") != "0-Ensemble",
     ).select("sexe", "effectif_2012", "effectif_2026")
 
+    # Part de chaque ligne dans le total de l'année, en %
+    _total_2012 = repartition_sexe["effectif_2012"].sum()
+    _total_2026 = repartition_sexe["effectif_2026"].sum()
     repartition_sexe.with_columns(
-        part_2012=(pl.col("effectif_2012") / pl.col("effectif_2012").sum() * 100).round(
-            1
-        ),
-        part_2026=(pl.col("effectif_2026") / pl.col("effectif_2026").sum() * 100).round(
-            1
-        ),
+        part_2012=(pl.col("effectif_2012") / _total_2012 * 100).round(1),
+        part_2026=(pl.col("effectif_2026") / _total_2026 * 100).round(1),
     )
 
 
@@ -511,13 +548,12 @@ def _(effectifs, pl):
         pl.col("sexe") == "0-Ensemble",
     ).select("tranche_age", "effectif_2012", "effectif_2026")
 
+    # Part de chaque ligne dans le total de l'année, en %
+    _total_2012 = repartition_age["effectif_2012"].sum()
+    _total_2026 = repartition_age["effectif_2026"].sum()
     repartition_age.with_columns(
-        part_2012=(pl.col("effectif_2012") / pl.col("effectif_2012").sum() * 100).round(
-            1
-        ),
-        part_2026=(pl.col("effectif_2026") / pl.col("effectif_2026").sum() * 100).round(
-            1
-        ),
+        part_2012=(pl.col("effectif_2012") / _total_2012 * 100).round(1),
+        part_2026=(pl.col("effectif_2026") / _total_2026 * 100).round(1),
     )
 
 
@@ -533,13 +569,12 @@ def _(effectifs, pl):
         pl.col("sexe") == "0-Ensemble",
     ).select("specialites", "effectif_2012", "effectif_2026")
 
+    # Part de chaque ligne dans le total de l'année, en %
+    _total_2012 = repartition_specialite["effectif_2012"].sum()
+    _total_2026 = repartition_specialite["effectif_2026"].sum()
     repartition_specialite.with_columns(
-        part_2012=(pl.col("effectif_2012") / pl.col("effectif_2012").sum() * 100).round(
-            1
-        ),
-        part_2026=(pl.col("effectif_2026") / pl.col("effectif_2026").sum() * 100).round(
-            1
-        ),
+        part_2012=(pl.col("effectif_2012") / _total_2012 * 100).round(1),
+        part_2026=(pl.col("effectif_2026") / _total_2026 * 100).round(1),
     )
 
 
@@ -555,13 +590,12 @@ def _(effectifs, pl):
         pl.col("sexe") == "0-Ensemble",
     ).select("exercice", "effectif_2012", "effectif_2026")
 
+    # Part de chaque ligne dans le total de l'année, en %
+    _total_2012 = repartition_exercice["effectif_2012"].sum()
+    _total_2026 = repartition_exercice["effectif_2026"].sum()
     repartition_exercice.with_columns(
-        part_2012=(pl.col("effectif_2012") / pl.col("effectif_2012").sum() * 100).round(
-            1
-        ),
-        part_2026=(pl.col("effectif_2026") / pl.col("effectif_2026").sum() * 100).round(
-            1
-        ),
+        part_2012=(pl.col("effectif_2012") / _total_2012 * 100).round(1),
+        part_2026=(pl.col("effectif_2026") / _total_2026 * 100).round(1),
     )
 
 

@@ -24,10 +24,7 @@ def _():
     import marimo as mo
     import polars as pl
 
-    # selectors permet de choisir des colonnes par type (ex. toutes les colonnes de nombres)
-    import polars.selectors as cs
-
-    return cs, mo, pl
+    return mo, pl
 
 
 @app.cell
@@ -58,7 +55,7 @@ def _(mo, table):
     mo.vstack(
         [
             # Nombre de lignes et de colonnes
-            mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
+            mo.md(f"**Dimensions** : {table.height} lignes × {table.width} colonnes"),
             # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10),
         ]
@@ -81,9 +78,9 @@ def _(pl, table):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Part des valeurs égales à 0 (en %) : nombre de zéros / nombre total de cases de nombres
-    valeurs = table.select(cs.numeric())
+    valeurs = table.select(pl.col(pl.Int64, pl.Float64))
     nb_zeros = (valeurs == 0).sum().sum_horizontal()[0]
     nb_cases = valeurs.height * valeurs.width
     round(nb_zeros / nb_cases * 100, 1)
@@ -92,7 +89,7 @@ def _(cs, table):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Constat** : aucune case vide. Densités de 0 à 970,21 (Paris en 2026), arrondies à 2 chiffres après la virgule. 26,3 % des densités valent 0. Presque tous sont de vrais zéros, déjà présents dans la table `effectifs` (26 % de zéros, voir le notebook `qui_sont_les_medecins.py`) ; le reste vient de l'arrondi (voir 2.6).
+    **Constat** : aucune case vide. Densités de 0 à 970,21 (Paris en 2026), arrondies à 2 chiffres après la virgule. 26,3 % des densités valent 0. Presque tous sont de vrais zéros, déjà présents dans la table `effectifs` (26 % de zéros, voir le notebook `explo-1_qui_sont_les_medecins_effectifs.py`) ; le reste vient de l'arrondi (voir 2.6).
 
     ### 2.3 Valeurs possibles de chaque colonne
     """)
@@ -101,24 +98,24 @@ def _(mo):
 @app.cell
 def _(mo, pl, table):
     # Tableau avec une ligne par colonne de la table
-    mo.ui.table(
-        [
+    _lignes = []
+    for _colonne in table.columns:
+        _serie = table[_colonne]
+        # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
+        # (sinon la liste serait trop longue à lire)
+        _valeurs = ""
+        if _serie.dtype == pl.String and _serie.n_unique() <= 20:
+            _valeurs = ", ".join(_serie.drop_nulls().unique().sort())
+        _lignes.append(
             {
-                "colonne": c,
-                "nb de valeurs": table[c].n_unique(),
-                "min": str(table[c].min()),
-                "max": str(table[c].max()),
-                # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
-                # (sinon la liste serait trop longue à lire)
-                "valeurs": ", ".join(table[c].drop_nulls().unique().sort())
-                if table[c].dtype == pl.String and table[c].n_unique() <= 20
-                else "",
+                "colonne": _colonne,
+                "nb de valeurs": _serie.n_unique(),
+                "min": str(_serie.min()),
+                "max": str(_serie.max()),
+                "valeurs": _valeurs,
             }
-            for c in table.columns
-        ],
-        page_size=25,
-        selection=None,
-    )
+        )
+    mo.ui.table(_lignes, page_size=25, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -157,67 +154,211 @@ def _(mo):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Nombre de valeurs négatives dans chaque colonne de nombres (on attend 0)
-    table.select((cs.numeric() < 0).sum())
+    table.select((pl.col(pl.Int64, pl.Float64) < 0).sum())
 
 
 @app.cell
-def _(cle, mo, pl, table):
-    # Vérifier qu'une ligne de total est bien égale à la somme du détail.
-    # Le contrôle est écrit une fois dans une fonction, puis appliqué à chaque colonne.
-    colonne_valeur = "densite_2026"
+def _(mo, pl, table):
+    # Vérifier qu'une ligne de total est égale à la somme de son détail (2026)
+    # Les densités sont arrondies à 2 chiffres : chaque arrondi peut décaler une valeur
+    # de 0,005 au plus, d'où un écart toléré
+    # Sexe : Ensemble = Hommes + Femmes
+    _totaux = table.filter(pl.col("sexe") == "0-Ensemble")
+    _detail = table.filter(pl.col("sexe") != "0-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "tranche_age",
+    ]
+    _valeur = "densite_2026"
 
-    # Propre à cette table : les densités sont arrondies à 2 chiffres après la virgule.
-    # Chaque arrondi peut décaler une valeur de 0,005 au plus. On accepte donc un écart
-    # jusqu'à 0,005 × (nombre de lignes de détail + 1 ligne de total).
-    def controle_total(colonne_testee, valeur_total, lignes):
-        # Les autres colonnes de la clé servent à associer chaque total à son détail
-        autres_colonnes = [c for c in cle if c != colonne_testee]
-
-        # D'un côté, les lignes de total
-        totaux = lignes.filter(pl.col(colonne_testee) == valeur_total).select(
-            autres_colonnes + [colonne_valeur]
-        )
-        # De l'autre, la somme des lignes de détail, et le nombre de lignes de détail
-        sommes = (
-            lignes.filter(pl.col(colonne_testee) != valeur_total)
-            .group_by(autres_colonnes)
-            .agg(
-                pl.col(colonne_valeur).sum().alias("somme_detail"),
-                pl.len().alias("nb_detail"),
-            )
-        )
-        # On met les deux côte à côte et on calcule l'écart (sans signe)
-        comparaison = totaux.join(sommes, on=autres_colonnes).with_columns(
-            ecart=(pl.col(colonne_valeur) - pl.col("somme_detail")).abs()
-        )
-        # On garde seulement les écarts plus grands que ce que l'arrondi explique
-        ecarts_arrondi = comparaison.filter(
-            pl.col("ecart") > 0.005 * (pl.col("nb_detail") + 1)
-        )
-        return f"| {colonne_testee} | {valeur_total} | {comparaison.height:,} | **{ecarts_arrondi.height:,}** |"
-
-    # Pour specialites_agregees, on garde seulement les lignes « toutes spécialités »
-    # (specialites = 00-Ensemble), sinon on mélangerait les deux niveaux de spécialité
-    lignes_toutes_specialites = table.filter(pl.col("specialites") == "00-Ensemble")
-
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(
+        pl.col(_valeur).sum().alias("somme_detail"),
+        pl.len().alias("nb_detail"),
+    )
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    # Écart sans signe entre le total et la somme du détail
+    _ecart = (pl.col(_valeur) - pl.col("somme_detail")).abs()
+    # Écart toléré à cause de l'arrondi : 0,005 par ligne (détail + total)
+    _tolere = 0.005 * (pl.col("nb_detail") + 1)
+    _ecarts = _comparaison.filter(_ecart > _tolere)
     mo.md(
-        "| Colonne | Valeur de total | Combinaisons comparées | Écarts au-delà de l'arrondi |\n"
-        "|---|---|---|---|\n"
-        + controle_total("sexe", "0-Ensemble", table)
-        + "\n"
-        + controle_total("tranche_age", "00-Ensemble", table)
-        + "\n"
-        + controle_total("exercice", "0-Ensemble", table)
-        + "\n"
-        + controle_total("specialites", "00-Ensemble", table)
-        + "\n"
-        + controle_total(
-            "specialites_agregees", "00-Ensemble", lignes_toutes_specialites
-        )
-        + "\n"
-        + controle_total("departement", "000-Ensemble", table)
+        f"Sexe : combinaisons comparées : {_comparaison.height} ; écarts au-delà de l'arrondi : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Âge : Ensemble = somme des tranches d'âge
+    _totaux = table.filter(pl.col("tranche_age") == "00-Ensemble")
+    _detail = table.filter(pl.col("tranche_age") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "sexe",
+    ]
+    _valeur = "densite_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(
+        pl.col(_valeur).sum().alias("somme_detail"),
+        pl.len().alias("nb_detail"),
+    )
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    # Écart sans signe entre le total et la somme du détail
+    _ecart = (pl.col(_valeur) - pl.col("somme_detail")).abs()
+    # Écart toléré à cause de l'arrondi : 0,005 par ligne (détail + total)
+    _tolere = 0.005 * (pl.col("nb_detail") + 1)
+    _ecarts = _comparaison.filter(_ecart > _tolere)
+    mo.md(
+        f"Âge : combinaisons comparées : {_comparaison.height} ; écarts au-delà de l'arrondi : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Mode d'exercice : Ensemble = somme des modes
+    _totaux = table.filter(pl.col("exercice") == "0-Ensemble")
+    _detail = table.filter(pl.col("exercice") != "0-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "specialites",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "densite_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(
+        pl.col(_valeur).sum().alias("somme_detail"),
+        pl.len().alias("nb_detail"),
+    )
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    # Écart sans signe entre le total et la somme du détail
+    _ecart = (pl.col(_valeur) - pl.col("somme_detail")).abs()
+    # Écart toléré à cause de l'arrondi : 0,005 par ligne (détail + total)
+    _tolere = 0.005 * (pl.col("nb_detail") + 1)
+    _ecarts = _comparaison.filter(_ecart > _tolere)
+    mo.md(
+        f"Mode d'exercice : combinaisons comparées : {_comparaison.height} ; écarts au-delà de l'arrondi : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Spécialités : Ensemble = somme des spécialités
+    _totaux = table.filter(pl.col("specialites") == "00-Ensemble")
+    _detail = table.filter(pl.col("specialites") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites_agregees",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "densite_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(
+        pl.col(_valeur).sum().alias("somme_detail"),
+        pl.len().alias("nb_detail"),
+    )
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    # Écart sans signe entre le total et la somme du détail
+    _ecart = (pl.col(_valeur) - pl.col("somme_detail")).abs()
+    # Écart toléré à cause de l'arrondi : 0,005 par ligne (détail + total)
+    _tolere = 0.005 * (pl.col("nb_detail") + 1)
+    _ecarts = _comparaison.filter(_ecart > _tolere)
+    mo.md(
+        f"Spécialités : combinaisons comparées : {_comparaison.height} ; écarts au-delà de l'arrondi : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Spécialités agrégées : Ensemble = Médecine générale + Autres spécialités
+    # On ne garde que les lignes « toutes spécialités », sinon on mélangerait les deux niveaux
+    _lignes = table.filter(pl.col("specialites") == "00-Ensemble")
+    _totaux = _lignes.filter(pl.col("specialites_agregees") == "00-Ensemble")
+    _detail = _lignes.filter(pl.col("specialites_agregees") != "00-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "departement",
+        "specialites",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "densite_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(
+        pl.col(_valeur).sum().alias("somme_detail"),
+        pl.len().alias("nb_detail"),
+    )
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    # Écart sans signe entre le total et la somme du détail
+    _ecart = (pl.col(_valeur) - pl.col("somme_detail")).abs()
+    # Écart toléré à cause de l'arrondi : 0,005 par ligne (détail + total)
+    _tolere = 0.005 * (pl.col("nb_detail") + 1)
+    _ecarts = _comparaison.filter(_ecart > _tolere)
+    mo.md(
+        f"Spécialités agrégées : combinaisons comparées : {_comparaison.height} ; écarts au-delà de l'arrondi : **{_ecarts.height}**"
+    )
+
+
+@app.cell
+def _(mo, pl, table):
+    # Département : on s'attend à des écarts (chaque département a sa population)
+    _totaux = table.filter(pl.col("departement") == "000-Ensemble")
+    _detail = table.filter(pl.col("departement") != "000-Ensemble")
+    # Colonnes qui relient un total à son détail : toutes sauf celle qu'on vérifie
+    _cles = [
+        "territoire",
+        "region",
+        "specialites_agregees",
+        "specialites",
+        "exercice",
+        "tranche_age",
+        "sexe",
+    ]
+    _valeur = "densite_2026"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(
+        pl.col(_valeur).sum().alias("somme_detail"),
+        pl.len().alias("nb_detail"),
+    )
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    # Écart sans signe entre le total et la somme du détail
+    _ecart = (pl.col(_valeur) - pl.col("somme_detail")).abs()
+    # Écart toléré à cause de l'arrondi : 0,005 par ligne (détail + total)
+    _tolere = 0.005 * (pl.col("nb_detail") + 1)
+    _ecarts = _comparaison.filter(_ecart > _tolere)
+    mo.md(
+        f"Département : combinaisons comparées : {_comparaison.height} ; écarts au-delà de l'arrondi : **{_ecarts.height}**"
     )
 
 
@@ -235,7 +376,7 @@ def _(mo):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(mo, pl, table):
     # Garder la ligne où chaque colonne de découpage est à sa valeur de total
     ligne_total = table.filter(
         pl.col("territoire") == "0-France entière",
@@ -251,7 +392,7 @@ def _(cs, mo, pl, table):
     # Passer les colonnes d'années en lignes (une ligne par année),
     # puis calculer l'écart avec l'année précédente
     evolution = (
-        ligne_total.select(cs.numeric())
+        ligne_total.select(pl.col(pl.Int64, pl.Float64))
         .unpivot(variable_name="annee", value_name="valeur")
         .with_columns(variation=pl.col("valeur").diff())
     )
@@ -296,15 +437,15 @@ def _(chemin_lake, cle, mo, pl, table):
         "effectif_2026",
         "densite_2026",
         population_2026=(
-            pl.col("effectif_2026") / pl.col("densite_2026") * 100_000
+            pl.col("effectif_2026") / pl.col("densite_2026") * 100000
         ).round(0),
     )
 
     mo.vstack(
         [
             mo.md(f"""
-    - Lignes de densites : **{table.height:,}** ; lignes de effectifs : **{effectifs.height:,}** ; lignes retrouvées dans les deux : **{densites_et_effectifs.height:,}**
-    - Densité 2026 à 0 avec au moins un médecin : **{densite_zero.height:,}** lignes (effectif le plus grand : **{densite_zero["effectif_2026"].max()}**)
+    - Lignes de densites : **{table.height}** ; lignes de effectifs : **{effectifs.height}** ; lignes retrouvées dans les deux : **{densites_et_effectifs.height}**
+    - Densité 2026 à 0 avec au moins un médecin : **{densite_zero.height}** lignes (effectif le plus grand : **{densite_zero["effectif_2026"].max()}**)
     """),
             mo.ui.table(population, page_size=10, selection=None),
         ]
@@ -315,7 +456,7 @@ def _(chemin_lake, cle, mo, pl, table):
 def _(mo):
     mo.md(r"""
     **Constat** :
-    - France entière : 330,97 en 2012, 350,58 en 2026. Baisse en 2019 (-1,3), quand les effectifs stagnent (+18, notebook `qui_sont_les_medecins.py`) et que la population augmente ; hausse plus forte de 2024 à 2026.
+    - France entière : 330,97 en 2012, 350,58 en 2026. Baisse en 2019 (-1,3), quand les effectifs stagnent (+18, notebook `explo-1_qui_sont_les_medecins_effectifs.py`) et que la population augmente ; hausse plus forte de 2024 à 2026.
     - Chaque ligne de `densites` a sa ligne dans `effectifs` (301320 sur 301320).
     - Arrondi : 962 lignes ont une densité de 0 en 2026 alors qu'il y a des médecins (jusqu'à 22).
     - Population retrouvée : 69,1 millions d'habitants pour la France entière en 2026.

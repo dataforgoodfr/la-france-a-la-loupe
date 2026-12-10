@@ -24,10 +24,7 @@ def _():
     import marimo as mo
     import polars as pl
 
-    # selectors permet de choisir des colonnes par type (ex. toutes les colonnes de nombres)
-    import polars.selectors as cs
-
-    return cs, mo, pl
+    return mo, pl
 
 
 @app.cell
@@ -58,7 +55,7 @@ def _(mo, pl, table):
     mo.vstack(
         [
             # Nombre de lignes et de colonnes
-            mo.md(f"**Dimensions** : {table.height:,} lignes × {table.width} colonnes"),
+            mo.md(f"**Dimensions** : {table.height} lignes × {table.width} colonnes"),
             # Aperçu des 10 premières lignes, avec le type de chaque colonne
             table.head(10).with_columns(pl.col(pl.Float64).round(1)),
         ]
@@ -81,10 +78,10 @@ def _(pl, table):
 
 
 @app.cell
-def _(cs, mo, pl, table):
+def _(mo, pl, table):
     # Zéros par colonne de nombres : nombre, puis part (en %)
     # Chaque colonne a un sens différent (effectif, taux) : on ne les additionne pas
-    valeurs = table.select(cs.numeric())
+    valeurs = table.select(pl.col(pl.Int64, pl.Float64))
     mo.vstack(
         [
             valeurs.select((pl.all() == 0).sum()),
@@ -105,24 +102,24 @@ def _(mo):
 @app.cell
 def _(mo, pl, table):
     # Tableau avec une ligne par colonne de la table
-    mo.ui.table(
-        [
+    _lignes = []
+    for _colonne in table.columns:
+        _serie = table[_colonne]
+        # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
+        # (sinon la liste serait trop longue à lire)
+        _valeurs = ""
+        if _serie.dtype == pl.String and _serie.n_unique() <= 20:
+            _valeurs = ", ".join(_serie.drop_nulls().unique().sort())
+        _lignes.append(
             {
-                "colonne": c,
-                "nb de valeurs": table[c].n_unique(),
-                "min": str(table[c].min()),
-                "max": str(table[c].max()),
-                # Liste des valeurs, seulement pour les colonnes texte qui en ont 20 ou moins
-                # (sinon la liste serait trop longue à lire)
-                "valeurs": ", ".join(table[c].drop_nulls().unique().sort())
-                if table[c].dtype == pl.String and table[c].n_unique() <= 20
-                else "",
+                "colonne": _colonne,
+                "nb de valeurs": _serie.n_unique(),
+                "min": str(_serie.min()),
+                "max": str(_serie.max()),
+                "valeurs": _valeurs,
             }
-            for c in table.columns
-        ],
-        page_size=25,
-        selection=None,
-    )
+        )
+    mo.ui.table(_lignes, page_size=25, selection=None)
 
 
 @app.cell(hide_code=True)
@@ -159,41 +156,44 @@ def _(mo):
 
 
 @app.cell
-def _(cs, table):
+def _(pl, table):
     # Nombre de valeurs négatives dans chaque colonne de nombres (on attend 0 pour l'effectif ; un taux peut être négatif)
-    table.select((cs.numeric() < 0).sum())
+    table.select((pl.col(pl.Int64, pl.Float64) < 0).sum())
 
 
 @app.cell
 def _(mo, pl, table):
-    # Vérifier que chaque ligne de total est égale à la somme de son détail
-    # Ici les totaux suivent les niveaux de territoire : départements -> région -> France
-    departements = table.filter(pl.col("departement") != "999")
-    regions = table.filter(
-        (pl.col("departement") == "999") & (pl.col("region") != "99")
+    # Vérifier qu'une ligne de total est égale à la somme de son détail
+    # Départements -> région : la ligne de total d'une région a le département 999
+    _totaux = table.filter(pl.col("departement") == "999", pl.col("region") != "99")
+    _detail = table.filter(pl.col("departement") != "999")
+    _cles = ["annee", "region"]
+    _valeur = "effectif_primo_installe"
+
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Départements -> région : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
     )
-    france = table.filter(pl.col("region") == "99")
 
-    def controle(totaux, detail, cles):
-        # Somme du détail, puis comparaison avec la ligne de total
-        sommes = detail.group_by(cles).agg(
-            pl.col("effectif_primo_installe").sum().alias("somme_detail")
-        )
-        comparaison = totaux.join(sommes, on=cles)
-        ecarts = comparaison.filter(
-            pl.col("effectif_primo_installe") != pl.col("somme_detail")
-        )
-        return comparaison.height, ecarts.height
 
-    nb_reg, ecarts_reg = controle(regions, departements, ["annee", "region"])
-    nb_fr, ecarts_fr = controle(france, regions, ["annee"])
+@app.cell
+def _(mo, pl, table):
+    # Régions -> France : la ligne France a la région 99
+    _totaux = table.filter(pl.col("region") == "99")
+    _detail = table.filter(pl.col("departement") == "999", pl.col("region") != "99")
+    _cles = ["annee"]
+    _valeur = "effectif_primo_installe"
 
-    mo.md(f"""
-    | Contrôle | Combinaisons comparées | Écarts |
-    |---|---|---|
-    | Départements -> région | {nb_reg} | **{ecarts_reg}** |
-    | Régions -> France | {nb_fr} | **{ecarts_fr}** |
-    """)
+    # Somme du détail, puis comparaison avec la ligne de total
+    _sommes = _detail.group_by(_cles).agg(pl.col(_valeur).sum().alias("somme_detail"))
+    _comparaison = _totaux.join(_sommes, on=_cles)
+    _ecarts = _comparaison.filter(pl.col(_valeur) != pl.col("somme_detail"))
+    mo.md(
+        f"Régions -> France : combinaisons comparées : {_comparaison.height} ; écarts : **{_ecarts.height}**"
+    )
 
 
 @app.cell(hide_code=True)
