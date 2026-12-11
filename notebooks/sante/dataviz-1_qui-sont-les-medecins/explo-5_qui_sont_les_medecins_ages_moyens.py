@@ -33,7 +33,7 @@ def _(mo, pl):
     dossier_table = "medecins_rpps_2012_2026_ages_moyens"
 
     # Chemin vers le lake, à partir du dossier du notebook
-    chemin_lake = mo.notebook_dir() / "../../data/dev/lake/sante"
+    chemin_lake = mo.notebook_dir() / "../../../data/dev/lake/sante"
 
     # Lecture de tous les fichiers parquet du dossier dans un seul tableau
     table = pl.read_parquet(f"{chemin_lake}/{dossier_table}/*.parquet")

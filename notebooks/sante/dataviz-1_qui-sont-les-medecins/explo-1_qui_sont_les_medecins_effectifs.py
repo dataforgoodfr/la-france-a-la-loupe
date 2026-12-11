@@ -10,7 +10,7 @@ def _(mo):
     # [DV1] Qui sont les médecins en France ? (Issue #121)
     ### Exploration de la source DREES
 
-    **Contexte** : la data viz 1 cherche à répondre à « Qui sont les médecins (soignants) en France ? » : d'où viennent-ils, où sont-ils, comment travaillent-ils (data viz souhaitée à ce stade : une carte)
+    **Contexte** : la data viz 1 cherche à répondre à « Qui sont les médecins (soignants) en France ? » : d'où viennent-ils, où sont-ils, comment travaillent-ils (l'issue évoque une cartographie)
 
     **Objectif de ce notebook (étape 1)** : sélectionner les sources utiles. On explore la source « La démographie des professionnels de santé depuis 2012 » de la DREES pour vérifier si elle est fiable et à quelles questions elle répond parmi: d'où viennent-ils, où sont-ils, comment travaillent-ils. Après chaque vérification : constat (conclusion) et notes des pbs (corrections dans une étape suivante)
 
@@ -39,7 +39,7 @@ def _():
 @app.cell
 def _(mo, pl):
     # On charge la table "effectifs" (données DREES récupérées par le projet)
-    chemin_lake = mo.notebook_dir() / "../../data/dev/lake/sante"
+    chemin_lake = mo.notebook_dir() / "../../../data/dev/lake/sante"
     effectifs = pl.read_parquet(
         f"{chemin_lake}/medecins_rpps_2012_2026_effectifs/*.parquet"
     )
@@ -71,7 +71,7 @@ def _(effectifs, mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Conclusion** : la table a 301 320 lignes et 23 colonnes. Chaque ligne est une combinaison de 8 critères de découpage (territoire, région, département, spécialités agrégées, spécialités, mode d'exercice, tranche d'âge, sexe), avec le nombre de médecins pour chaque année de 2012 à 2026. Les types sont corrects : texte pour les découpages, nombres entiers pour les effectifs.
+    **Conclusion** : la table a 301320 lignes et 23 colonnes. Chaque ligne est une combinaison de 8 critères de découpage (territoire, région, département, spécialités agrégées, spécialités, mode d'exercice, tranche d'âge, sexe), avec le nombre de médecins pour chaque année de 2012 à 2026. Les types sont corrects : texte pour les découpages, nombres entiers pour les effectifs.
     """)
 
 
@@ -99,7 +99,7 @@ def _(mo):
     mo.md(r"""
     **Conclusion** :
     - Aucune case vide dans la table.
-    - Les effectifs vont de 0 à 242 185 (le total France entière en 2026).
+    - Les effectifs vont de 0 à 242185 (le total France entière en 2026).
     - 26 % des effectifs valent 0. Ce sont de vrais zéros, présents dans l'Excel d'origine : certaines combinaisons très fines n'ont aucun médecin (par exemple une spécialité rare, dans un petit département, pour une tranche d'âge).
     """)
 
@@ -366,14 +366,14 @@ def _(mo):
 
     | Colonne | Valeur « total » | Combinaisons comparées | Écarts |
     |---|---|---|---|
-    | sexe | 0-Ensemble | 107 983 | 0 |
-    | tranche_age | 00-Ensemble | 30 477 | 0 |
-    | exercice | 0-Ensemble | 70 455 | 0 |
-    | specialites (niveau fin) | 00-Ensemble | 43 442 | 0 |
-    | specialites_agregees | 00-Ensemble | 22 131 | 0 |
-    | departement → région | 000-Ensemble | 49 031 | 0 |
-    | region → territoire | 00-Ensemble | 6 523 | 0 |
-    | territoire → France entière | 0-France entière | 3 058 | 0 |
+    | sexe | 0-Ensemble | 107983 | 0 |
+    | tranche_age | 00-Ensemble | 30477 | 0 |
+    | exercice | 0-Ensemble | 70455 | 0 |
+    | specialites (niveau fin) | 00-Ensemble | 43442 | 0 |
+    | specialites_agregees | 00-Ensemble | 22131 | 0 |
+    | departement → région | 000-Ensemble | 49031 | 0 |
+    | region → territoire | 00-Ensemble | 6523 | 0 |
+    | territoire → France entière | 0-France entière | 3058 | 0 |
 
     Les lignes « Ensemble » sont donc de vrais totaux, cohérents avec le détail.
 
@@ -463,13 +463,13 @@ def _(mo):
 
     | Période | Variation par an | Lecture |
     |---|---|---|
-    | 2012 à 2018 | +1 300 à +2 000 | croissance régulière (moins de 1 % par an) |
-    | 2019 à 2023 | irrégulière : +18, +2 234, +648, +912, +1 285 | à-coups |
-    | 2024 à 2026 | +3 273, +3 798, +4 971 | accélération (+1,4 %, +1,6 %, +2,1 %) |
+    | 2012 à 2018 | +1300 à +2000 | croissance régulière (moins de 1 % par an) |
+    | 2019 à 2023 | irrégulière : +18, +2234, +648, +912, +1285 | à-coups |
+    | 2024 à 2026 | +3273, +3798, +4971 | accélération (+1,4 %, +1,6 %, +2,1 %) |
 
     - **Pas de rupture de série déclarée par la DREES** : elle présente l'accélération 2024-2026 comme une vraie hausse, portée par les médecins diplômés à l'étranger (7 % en 2012, 11 % en 2026) et par les générations formées après la hausse du numerus clausus (2000-2020).
     - **À noter, extraction 2024** : le RPPS a été extrait au 30 septembre 2024, et non au 1er janvier. La DREES a reconstruit l'activité au 1er janvier à partir des dates de début et de fin d'activité. Prudence sur la comparaison 2023 → 2024.
-    - **Anomalie à étudier, 2019** : +18 médecins seulement, puis +2 234 en 2020. Aucune explication dans la documentation DREES. Piste : regarder par mode d'exercice et par territoire pour voir où se trouve le creux.
+    - **Anomalie à étudier, 2019** : +18 médecins seulement, puis +2234 en 2020. Aucune explication dans la documentation DREES. Piste : regarder par mode d'exercice et par territoire pour voir où se trouve le creux.
     - **À noter, champ de la table** : médecins en activité au 1er janvier (remplaçants compris), hors internes, étudiants, bénévoles et Service de santé des armées. Les médecins diplômés hors UE encore en procédure (faisant fonction d'interne, stagiaires associés) ne sont donc pas comptés.
     - **Piste pour la Dataviz** : la hausse des diplômés à l'étranger répond directement à la question « d'où viennent-ils ? ». À croiser avec la table par lieu de diplôme.
 
@@ -611,9 +611,9 @@ def _(mo):
 
     | Question | Réponse de la source |
     |---|---|
-    | Où sont-ils ? | Oui : effectifs par département et région. Pour la densité (médecins pour 100 000 habitants), voir la table `densites`. |
+    | Où sont-ils ? | Oui : effectifs par département et région. Pour la densité (médecins pour 100000 habitants), voir la table `densites`. |
     | Comment exercent-ils ? | En partie : le libéral recule (51,4 % → 41,7 %), l'exercice mixte progresse (8,1 % → 13,2 %). Pas de durée de travail ni de type d'établissement détaillé. |
-    | D'où viennent-ils ? | Pas cette table : aucune information sur le diplôme. La table `effectifs_par_lieu_diplome` du même fichier donne la région de diplôme (régions françaises + « Etranger », sans distinguer UE et hors UE). |
+    | D'où viennent-ils ? | Pas cette table : aucune information sur le diplôme. L'onglet `effectifs_par_lieu_diplome` donne la région du diplôme (à explorer). |
     """)
 
 
@@ -625,7 +625,7 @@ def _(mo):
     **En résumé** : la source DREES (table `effectifs`) est fiable et exploitable après un léger nettoyage. Elle répond bien à « où sont-ils ? » (carte par département), en partie à « comment travaillent-ils ? », et il faudra une autre table ou une autre source pour « d'où viennent-ils ? ».
 
     **Ce qu'on sait**
-    - 301 320 lignes × 23 colonnes : 8 colonnes de découpage (territoire, région, département, spécialités agrégées, spécialités, mode d'exercice, tranche d'âge, sexe) et 15 colonnes d'effectifs, de 2012 à 2026.
+    - 301320 lignes × 23 colonnes : 8 colonnes de découpage (territoire, région, département, spécialités agrégées, spécialités, mode d'exercice, tranche d'âge, sexe) et 15 colonnes d'effectifs, de 2012 à 2026.
     - Aucune case vide. Les zéros sont de vrais zéros.
     - Aucun doublon : les 8 colonnes de découpage forment une clé unique.
     - Les totaux sont cohérents sur toutes les colonnes (0 écart), mais la vérification n'a porté que sur 2026.
@@ -636,7 +636,7 @@ def _(mo):
 
     | Indicateur 2026 | Ce notebook | DREES |
     |---|---|---|
-    | Médecins en activité | 242 185 | 242 200 |
+    | Médecins en activité | 242185 | 242200 |
     | Femmes | 50,8 % | 51 % |
     | Moins de 40 ans | 31,4 % | 31 % |
     | Libéral exclusif | 41,7 % | 42 % |
@@ -649,7 +649,7 @@ def _(mo):
     **Verdict : cette source est-elle utile pour la Dataviz 1 ?**
     - **Où sont-ils ?** Oui : on a le nombre de médecins par département et par région. On pourra faire une carte, après avoir corrigé les codes départements (voir section 7).
     - **Comment travaillent-ils ?** En partie : on sait s'ils sont libéraux, salariés ou les deux. Mais pas leur temps de travail, ni le type d'établissement : il faudra une autre source.
-    - **D'où viennent-ils ?** Pas avec cette table. Une autre table du même fichier (`effectifs_par_lieu_diplome`) donne la région où ils ont eu leur diplôme. Mais elle met tous les diplômés à l'étranger ensemble (UE et hors UE) : il faudra compléter avec des données sur les PADHUE.
+    - **D'où viennent-ils ?** Pas avec cette table : aucune information sur le diplôme. L'onglet `effectifs_par_lieu_diplome` donne la région du diplôme (à explorer).
 
     **Pistes d'insight pour la Dataviz** : les femmes sont majoritaires depuis 2025 ; la profession rajeunit et vieillit à la fois ; la hausse récente vient en partie des diplômés à l'étranger ; le libéral recule. La géographie (carte) reste à explorer avec la table `densites`.
 

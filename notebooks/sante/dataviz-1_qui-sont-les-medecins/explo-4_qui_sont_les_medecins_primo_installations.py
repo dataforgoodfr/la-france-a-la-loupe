@@ -32,7 +32,7 @@ def _(mo, pl):
     # Fichier téléchargé à la main depuis data.ameli.fr (format Parquet), hors pipeline
     chemin_fichier = (
         mo.notebook_dir()
-        / "../../data/dev/ameli/primo_installes_medgen_annuelle.parquet"
+        / "../../../data/dev/ameli/primo_installes_medgen_annuelle.parquet"
     )
 
     # Lecture du fichier dans un tableau
@@ -293,8 +293,8 @@ def _(mo):
     mo.md(r"""
     | Indicateur | Ce notebook | Chiffre publié | Source |
     |---|---|---|---|
-    | Primo-installations France 2025 | 2 810 | 2 810 | [Vie publique, d'après l'Assurance Maladie](https://www.vie-publique.fr/en-bref/303722-acces-aux-soins-hausse-des-installations-de-generalistes-en-2025) |
-    | Primo-installations France 2024 | 2 130 | 2 130 | idem |
+    | Primo-installations France 2025 | 2810 | 2810 | [Vie publique, d'après l'Assurance Maladie](https://www.vie-publique.fr/en-bref/303722-acces-aux-soins-hausse-des-installations-de-generalistes-en-2025) |
+    | Primo-installations France 2024 | 2130 | 2130 | idem |
 
     ## 4. Utilité pour la DV1
 

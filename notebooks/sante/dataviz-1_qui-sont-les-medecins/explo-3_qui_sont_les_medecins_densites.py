@@ -14,7 +14,7 @@ def _(mo):
     - **Source** : `Médecins RPPS 2012-2026.xlsx`, DREES, « La démographie des professionnels de santé depuis 2012 », publié le 2 juillet 2026, Licence Ouverte v2.0
     - **Lien** : https://data.drees.solidarites-sante.gouv.fr/explore/dataset/la-demographie-des-professionnels-de-sante-depuis-2012/information/
     - **Table** : onglet `densites`. Une ligne = un territoire × une spécialité × un mode d'exercice × une tranche d'âge × un sexe, avec la densité de médecins de 2012 à 2026
-    - **Champ** : médecins inscrits à l'Ordre, actifs au 1er janvier, exerçant en France métropolitaine ou dans les DROM (Lisez-moi DREES). Densité = nombre de médecins au 1er janvier pour 100 000 habitants, population estimée par l'INSEE au 1er janvier de la même année, toujours la population totale (même pour les pédiatres ou les gynécologues). Les densités sont recalculées chaque année avec les dernières estimations de l'INSEE
+    - **Champ** : médecins inscrits à l'Ordre, actifs au 1er janvier, exerçant en France métropolitaine ou dans les DROM (Lisez-moi DREES). Densité = nombre de médecins au 1er janvier pour 100000 habitants, population estimée par l'INSEE au 1er janvier de la même année, toujours la population totale (même pour les pédiatres ou les gynécologues). Les densités sont recalculées chaque année avec les dernières estimations de l'INSEE
     """)
 
 
@@ -33,7 +33,7 @@ def _(mo, pl):
     dossier_table = "medecins_rpps_2012_2026_densites"
 
     # Chemin vers le lake, à partir du dossier du notebook
-    chemin_lake = mo.notebook_dir() / "../../data/dev/lake/sante"
+    chemin_lake = mo.notebook_dir() / "../../../data/dev/lake/sante"
 
     # Lecture de tous les fichiers parquet du dossier dans un seul tableau
     table = pl.read_parquet(f"{chemin_lake}/{dossier_table}/*.parquet")
@@ -403,7 +403,7 @@ def _(mo, pl, table):
 @app.cell
 def _(chemin_lake, cle, mo, pl, table):
     # Propre à cette table : la comparer avec la table effectifs, qui a la même clé.
-    # Densité = effectif / population × 100 000, donc population = effectif / densité × 100 000.
+    # Densité = effectif / population × 100000, donc population = effectif / densité × 100000.
     effectifs = pl.read_parquet(
         f"{chemin_lake}/medecins_rpps_2012_2026_effectifs/*.parquet"
     )

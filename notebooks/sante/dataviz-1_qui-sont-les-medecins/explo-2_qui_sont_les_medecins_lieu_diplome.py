@@ -33,7 +33,7 @@ def _(mo, pl):
     dossier_table = "medecins_rpps_2012_2026_effectifs_par_lieu_diplome"
 
     # Chemin vers le lake, à partir du dossier du notebook
-    chemin_lake = mo.notebook_dir() / "../../data/dev/lake/sante"
+    chemin_lake = mo.notebook_dir() / "../../../data/dev/lake/sante"
 
     # Lecture de tous les fichiers parquet du dossier dans un seul tableau
     table = pl.read_parquet(f"{chemin_lake}/{dossier_table}/*.parquet")
@@ -369,7 +369,7 @@ def _(mo):
     mo.md(r"""
     | Indicateur | Ce notebook | Chiffre publié | Source |
     |---|---|---|---|
-    | Médecins en activité 2026 | 242 185 | 242 200 | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
+    | Médecins en activité 2026 | 242185 | 242200 | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
     | Diplômés à l'étranger 2012 | 6,6 % | 7 % | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
     | Diplômés à l'étranger 2026 | 11,3 % | 11 % | [Communiqué DREES du 02/07/2026](https://drees.solidarites-sante.gouv.fr/communique-de-presse-jeux-de-donnees/jeux-de-donnees/260702-medecins-supplementaires-en-activite-en-France-au-1er-janvier-2026) |
 
@@ -389,7 +389,7 @@ def _(mo):
     - **Pièges** : lignes de total `00-Ensemble` / `0-Ensemble` à ne pas additionner avec le détail ; « Etranger » mélange UE et hors UE ; diplômé à l'étranger ne veut pas dire médecin étranger (des Français formés à l'étranger sont comptés) ; point 2024 de la catégorie « Etranger » à ne pas interpréter sans précaution ; pour la Corse et La Réunion, aucun médecin ne peut être diplômé dans sa région d'exercice, puisqu'elles ne délivraient pas de diplôme (2.7) : à exclure d'un calcul de mobilité.
     - **Nettoyages** : séparer code et libellé ; harmoniser les libellés de région entre `region` et `region_diplome` ; écarter `99-COM ou etranger`, `99-Etranger` et `98-Région inconnue` pour la carte.
     - **Questions ouvertes** : cohérence des totaux non vérifiée sur les années 2012 à 2025 ; anomalie 2019 (la même que dans `effectifs`) ; anomalie 2024 sur « Etranger » et « Région inconnue » ; dans quelle région sont comptés les médecins formés à La Réunion avant 2025 (hypothèse non sourcée : Nouvelle-Aquitaine, faculté de Bordeaux).
-    - **Pistes** : mobilité des médecins entre région du diplôme et région d'activité (métropole) ; compléter avec une source PADHUE pour distinguer UE / hors UE ; explorer `densites` pour la carte.
+    - **Pistes** : mobilité des médecins entre région du diplôme et région d'activité (métropole) ; compléter avec une source sur les diplômes hors UE pour distinguer UE / hors UE ; explorer `densites` pour la carte.
     """)
 
 
