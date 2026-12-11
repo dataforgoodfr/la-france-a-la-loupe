@@ -44,6 +44,8 @@ dev = [
     "geopandas>=1.2.0",
     "loro<1.19.0",
     "marimo[recommended]>=0.25.2",
+    "seaborn>=0.13.2",
+    "plotly>=7.2.0",
 ]
 
 [tool.hatch.build.targets.wheel]
