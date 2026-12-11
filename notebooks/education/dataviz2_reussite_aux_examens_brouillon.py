@@ -40,7 +40,8 @@ def _(mo):
     Recherche de données pertinentes découpée en deux phases. Voir la table des matières latérale (outline) pour le découpage précis.
 
     1. Phase 1 : Recherche d'indicateurs strictement dans le périmètre de l'intitulé
-    2. Phase 2 : Recherche d'indicateurs alternatifs dans le domaine de l'éducation (moyens humains et matériels par exemple)
+    2. Phase 2 : Extension de la recherche à d'autres indicateurs suite à la phase 1
+    3. Phase 3 : Recherche d'indicateurs alternatifs dans le domaine de l'éducation (moyens humains et matériels par exemple)
     """)
 
 
@@ -351,11 +352,25 @@ def _(alt, pl):
 
 
 @app.cell
-def _(df_iva, mo):
+def _(df_iva, mo, pl):
     # Widget de filtrage par département
-    list_of_departments = df_iva["departement"].unique().sort().to_list()
+    department_options = dict(
+        df_iva.select(
+            [
+                pl.format(
+                    "{} ({})", pl.col("departement"), pl.col("code_departement")
+                ).alias("label"),
+                "code_departement",
+            ]
+        )
+        .unique()
+        .sort("code_departement")
+        .iter_rows()
+    )
     department_filter = mo.ui.multiselect(
-        options=list_of_departments, value=list_of_departments, label="Département"
+        options=department_options,
+        value=list(department_options.keys()),
+        label="Département",
     )
 
     # Widget de filtrage par thème (taux de réussite, note) pour l'indicateur de valeur ajoutée
@@ -419,7 +434,9 @@ def _(
     ]
 
     df_iva_with_ips_filtered_for_vizA = (
-        df_iva_with_ips.filter(pl.col("departement").is_in(department_filter.value))
+        df_iva_with_ips.filter(
+            pl.col("code_departement").is_in(department_filter.value)
+        )
         .filter(pl.col("session").is_in(session_filter.value))
         .filter(
             pl.any_horizontal(
@@ -536,7 +553,7 @@ def _(
 
     # On filtre en fonction des départements et des années sélectionnées
     df_iva_filtered = df_iva.filter(
-        pl.col("departement").is_in(department_filter.value)
+        pl.col("code_departement").is_in(department_filter.value)
     ).filter(pl.col("session").is_in(session_filter.value))
 
     # Pour pondérer l'IVA de chaque établissement par le nombre de candidats, on duplique les lignes et on calcule les indicateurs dans polars
@@ -601,7 +618,9 @@ def _(
 ):
     # On filtre en fonction des départements et des années sélectionnées
     df_iva_with_ips_filtered = (
-        df_iva_with_ips.filter(pl.col("departement").is_in(department_filter.value))
+        df_iva_with_ips.filter(
+            pl.col("code_departement").is_in(department_filter.value)
+        )
         .filter(pl.col("session").is_in(session_filter.value))
         .filter(
             pl.any_horizontal(
@@ -677,10 +696,595 @@ def _(mo):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    # 2. Phase 2 : Recherche d'indicateurs alternatifs dans le domaine de l'éducation
+    # 2. Phase 2 : Extension de la recherche à d'autres indicateurs suite à la phase 1
 
-    C'est à faire...
+    ## 2.1 Motivation
+
+    En raison des biais et inconvénients des visualisations précédentes, et suite à la réunion du 2 décembre avec Marine (PO) et Axel (Tech lead) il a été décidé de tester d'autres visualisations.
+
+    Idée : utiliser des nuages de points pour mettre en évidence l'écart de réussite entre élèves entre public et privé, en fonction de l'IPS moyen des établissements. Pour montrer le creusement des écarts, on peut utiliser les résultats aux évaluations d'entrée en sixième d'une part, et les notes écrites au brevet en série générale d'autre part, pour une même cohorte d'élèves.
+
+    Autre idée : Regarder en parallèle le taux d'accès de la 6è à la 3è de chaque établissement
+
+    ## 2.2 Jeux de données retenus
+
+    On se base sur les jeux de données suivants :
+
+    - indicateurs de valeur ajoutée des collèges, qui comportent la note moyenne à l'écrit au brevet et le taux d'accès de la 6è à la 3è, couplé aux indices de position sociale des collèges ;
+    - résultats consolidés aux évaluations nationales de début de sixième par établissement, couplé aux indices de position sociale des collèges ;
+    - établissements de l'éducation prioritaire.
     """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 2.3 Préparation des jeux de données
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### 2.3.1 Récupération des données sur les établissements de l'éducation prioritaire
+    """)
+
+
+@app.cell
+def _(fetch_file, pl):
+    url_eep = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-etablissements-ep/exports/parquet/?lang=fr&timezone=Europe%2FParis"
+
+    df_eep = pl.read_parquet(fetch_file(url_eep))
+
+    df_eep = df_eep.with_columns(
+        pl.col("ep_2022_2023").replace(
+            {
+                "HORS EP": None,
+            }
+        )
+    )
+
+    df_eep
+    return (df_eep,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### 2.3.1 Résultats consolidés aux évaluations nationales de début de sixième en 2021 avec ajout de l'IPS et du statut REP
+    """)
+
+
+@app.cell
+def _(fetch_file, pl):
+    url_en = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-evaluations_nationales_6eme_par_etablissement/exports/parquet/?lang=fr&timezone=Europe%2FParis"
+
+    df_en = pl.read_parquet(fetch_file(url_en))
+
+    # Conversion de la colonne score_moyen (str) en int
+    df_en = df_en.with_columns(pl.col("score_moyen").cast(pl.Int64))
+
+    df_en
+    return (df_en,)
+
+
+@app.cell
+def _(df_eep, df_en, df_ips, pl):
+    # Ajout pour chaque établissement de l'IPS moyen pour l'année de la session (même si cet IPS moyen concerne également les autres années)
+    df_en_with_ips = df_en.join(
+        df_ips.select(["rentree_scolaire", "uai", "ips"]),
+        left_on=["uai", pl.col("annee").dt.year()],
+        right_on=["uai", pl.col("rentree_scolaire").str.slice(0, 4).cast(pl.Int32)],
+        how="left",
+    )
+
+    # Ajout pour chaque établissement du statut REP
+    df_en_with_ips_and_rep = df_en_with_ips.join(
+        df_eep.select(["uai", "ep_2022_2023"]),
+        left_on=["uai"],
+        right_on=["uai"],
+        how="left",
+    )
+
+    # On fait la moyenne des scores en français et mathématiques pour cette visualisation de test
+    df_en_with_ips_and_rep_2021 = (
+        df_en_with_ips_and_rep.filter(pl.col("caracteristique").eq("Ensemble"))
+        # .filter(pl.col("discipline").eq("Mathématiques"))
+        .filter(pl.col("annee").dt.year().eq(2021))
+        .group_by(
+            [
+                "uai",
+                "libelle_secteur",
+                "ips",
+                "code_departement",
+                "libelle_departement",
+                "ep_2022_2023",
+            ],
+            maintain_order=True,
+        )
+        .agg(
+            pl.col("score_moyen").mean(),
+        )
+    )
+
+    df_en_with_ips_and_rep_2021.describe()
+    return (df_en_with_ips_and_rep_2021,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ### 2.3.2 Note moyenne à l'écrit au brevet et taux d'accès de la 6è à la 3è pour la session 2025 avec IPS
+    """)
+
+
+@app.cell
+def _(df_eep, df_iva_with_ips, pl):
+    # Jeu de données pour la note moyenne à l'écrit au brevet couplée à l'IPS de l'établissement pour l'année 2025
+    df_iva_with_ips_2025 = df_iva_with_ips.filter(pl.col("session").dt.year().eq(2025))
+
+    # Ajout pour chaque établissement du statut REP
+    df_iva_with_ips_and_rep_2025 = df_iva_with_ips_2025.join(
+        df_eep.select(["uai", "ep_2022_2023"]),
+        left_on=["uai"],
+        right_on=["uai"],
+        how="left",
+    )
+
+    df_iva_with_ips_and_rep_2025.describe()
+    return (df_iva_with_ips_and_rep_2025,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 2.4 Visualisations
+    """)
+
+
+@app.cell
+def _(
+    alt,
+    department_filter,
+    df_en_with_ips_and_rep_2021,
+    df_iva_with_ips_and_rep_2025,
+    mo,
+    pl,
+):
+    df_en_with_ips_and_rep_2021_filtered = df_en_with_ips_and_rep_2021.filter(
+        pl.col("code_departement").is_in(department_filter.value)
+    )
+    df_iva_with_ips_and_rep_2025_filtered = df_iva_with_ips_and_rep_2025.filter(
+        pl.col("code_departement").is_in(department_filter.value)
+    )
+
+    cloud_chart_1 = df_en_with_ips_and_rep_2021_filtered.plot.point(
+        x="ips",
+        y=alt.Y("score_moyen", scale=alt.Scale(domain=[0, 400])),
+        fill="libelle_secteur",
+        stroke=alt.Stroke(
+            "ep_2022_2023",
+            scale=alt.Scale(
+                domain=["REP", "REP+", None], range=["#00ff00", "#ff0000", "#ffffff"]
+            ),
+        ),
+    ).properties(
+        title="IPS et score moyen aux évaluations nationales d'entrée en sixième rentrée 2021",
+        width=350,
+        height=350,
+    )
+
+    cloud_chart_2 = df_iva_with_ips_and_rep_2025_filtered.plot.point(
+        x="ips",
+        y=alt.Y("note_a_l_ecrit_g", scale=alt.Scale(domain=[0, 20])),
+        fill="secteur",
+        stroke=alt.Stroke(
+            "ep_2022_2023",
+            scale=alt.Scale(
+                domain=["REP", "REP+", None], range=["#00ff00", "#ff0000", "#ffffff"]
+            ),
+        ),
+    ).properties(
+        title="IPS et note moyenne à l'écrit au brevet session 2025",
+        width=350,
+        height=350,
+    )
+
+    cloud_chart_3 = df_iva_with_ips_and_rep_2025_filtered.plot.point(
+        x="ips",
+        y="taux_d_acces_6eme_3eme",
+        fill="secteur",
+        stroke=alt.Stroke(
+            "ep_2022_2023",
+            scale=alt.Scale(
+                domain=["REP", "REP+", None], range=["#00ff00", "#ff0000", "#ffffff"]
+            ),
+        ),
+    ).properties(
+        title="IPS et taux d'accès de la sixième à la troisième", width=350, height=350
+    )
+
+    mo.vstack(
+        [
+            department_filter,
+            mo.hstack(
+                [mo.ui.altair_chart(cloud_chart_1), mo.ui.altair_chart(cloud_chart_2)]
+            ),
+            mo.ui.altair_chart(cloud_chart_3),
+        ]
+    )
+    return (
+        df_en_with_ips_and_rep_2021_filtered,
+        df_iva_with_ips_and_rep_2025_filtered,
+    )
+
+
+@app.cell
+def _(
+    df_en_with_ips_and_rep_2021_filtered,
+    df_iva_with_ips_and_rep_2025_filtered,
+    pl,
+):
+    # Explorations supplémentaires : Mise en relation du taux de réussite, de la progression entre entrée et sortie du collège et du statut REP/REP+ avec le taux d'accès de la sixième à la troisième
+
+    df_mixed_filtered_by_department = (
+        df_en_with_ips_and_rep_2021_filtered.join(
+            df_iva_with_ips_and_rep_2025_filtered,
+            left_on=["uai"],
+            right_on=["uai"],
+            how="left",
+        )
+        .with_columns(
+            (pl.col("score_moyen") * 100 / 400).alias("eval_entree_normalisee"),
+            (pl.col("note_a_l_ecrit_g") * 100 / 20).alias("eval_sortie_normalisee"),
+        )
+        .with_columns(
+            (pl.col("eval_sortie_normalisee") - pl.col("eval_entree_normalisee")).alias(
+                "progression_normalisee"
+            )
+        )
+    )
+
+    df_mixed_filtered_by_department
+    return (df_mixed_filtered_by_department,)
+
+
+@app.cell
+def _(
+    alt,
+    department_filter,
+    df_mixed_filtered_by_department,
+    ips_filter,
+    mo,
+    pl,
+):
+    df_mixed_filtered = df_mixed_filtered_by_department.filter(
+        pl.any_horizontal(
+            [
+                pl.col("ips").is_between(low, high, closed="left")
+                for low, high in ips_filter.value
+            ]
+        )
+        if ips_filter.value
+        else pl.col("ips").eq(0.0)
+    )
+
+    df_mixed_filtered_by_department
+
+    cloud_chart_4 = df_mixed_filtered.plot.point(
+        x="taux_d_acces_6eme_3eme",
+        y="progression_normalisee",
+        fill="secteur",
+        stroke=alt.Stroke(
+            "ep_2022_2023",
+            scale=alt.Scale(
+                domain=["REP", "REP+", None], range=["#00ff00", "#ff0000", "#ffffff"]
+            ),
+        ),
+    ).properties(
+        title="Taux d'accès de la sixième à la troisième et progression au collège",
+        width=350,
+        height=350,
+    )
+
+    cloud_chart_4b = df_mixed_filtered_by_department.plot.point(
+        x="ips",
+        y="progression_normalisee",
+        fill="secteur",
+        stroke=alt.Stroke(
+            "ep_2022_2023",
+            scale=alt.Scale(
+                domain=["REP", "REP+", None], range=["#00ff00", "#ff0000", "#ffffff"]
+            ),
+        ),
+    ).properties(
+        title="Indice de position sociale moyen et progression au collège",
+        width=350,
+        height=350,
+    )
+
+    mo.vstack(
+        [
+            department_filter,
+            ips_filter,
+            mo.hstack(
+                [mo.ui.altair_chart(cloud_chart_4), mo.ui.altair_chart(cloud_chart_4b)]
+            ),
+        ]
+    )
+
+
+@app.cell
+def _(
+    alt,
+    department_filter,
+    df_en_with_ips_and_rep_2021,
+    df_iva_with_ips_and_rep_2025,
+    mo,
+    pl,
+):
+    # Rang de chaque collège à l'entrée en 6e 2021 et au brevet 2025
+    df_ranks = (
+        df_en_with_ips_and_rep_2021.select(
+            "uai", "libelle_secteur", "code_departement", "ips", "score_moyen"
+        )
+        .filter(pl.col("code_departement").is_in(department_filter.value))
+        .join(
+            df_iva_with_ips_and_rep_2025.select(
+                "uai", "note_a_l_ecrit_g", "nb_candidats_g"
+            ),
+            on="uai",
+            how="inner",
+        )
+        .drop_nulls(["score_moyen", "note_a_l_ecrit_g", "ips", "nb_candidats_g"])
+        .with_columns(
+            (pl.col("score_moyen").rank("average") / pl.len() * 100).alias(
+                "centile_entree"
+            ),
+            (pl.col("note_a_l_ecrit_g").rank("average") / pl.len() * 100).alias(
+                "centile_sortie"
+            ),
+        )
+    )
+
+    # Rang médian par tranche d'IPS et par secteur
+    df_ranks_pour_viz = (
+        df_ranks.with_columns(
+            (pl.col("ips") // 10 * 10).cast(pl.Int32).alias("debut_tranche_ips")
+        )
+        .with_columns(
+            pl.format(
+                "{}–{}", pl.col("debut_tranche_ips"), pl.col("debut_tranche_ips") + 10
+            ).alias("tranche_ips")
+        )
+        .group_by("debut_tranche_ips", "tranche_ips", "libelle_secteur")
+        .agg(
+            pl.len().alias("nb_colleges"),
+            pl.col("nb_candidats_g").sum().alias("nb_eleves"),
+            (
+                (pl.col("centile_entree") * pl.col("nb_candidats_g")).sum()
+                / pl.col("nb_candidats_g").sum()
+            ).alias("entree"),
+            (
+                (pl.col("centile_sortie") * pl.col("nb_candidats_g")).sum()
+                / pl.col("nb_candidats_g").sum()
+            ).alias("sortie"),
+        )
+        .sort("debut_tranche_ips")
+    )
+
+    color_chart_4c = alt.Color(
+        "libelle_secteur:N",
+        scale=alt.Scale(
+            domain=["Privé sous contrat", "Public"], range=["#257de0", "#f47230"]
+        ),
+        title=None,
+        legend=alt.Legend(orient="top"),
+    )
+
+    cloud_chart_4c = (
+        alt.layer(
+            # Segment entre le rang d'entrée et le rang au brevet
+            alt.Chart()
+            .mark_rule(strokeWidth=2)
+            .encode(
+                x=alt.X(
+                    "entree:Q",
+                    scale=alt.Scale(domain=[0, 100]),
+                    title="Rang moyen des collèges",
+                ),
+                x2="sortie:Q",
+                y=alt.Y("libelle_secteur:N", axis=None),
+                color=color_chart_4c,
+            ),
+            # Cercle vide pour rang à l'entrée en 6e
+            alt.Chart()
+            .mark_point(size=60, filled=False, strokeWidth=2)
+            .encode(
+                x="entree:Q",
+                y=alt.Y("libelle_secteur:N", axis=None),
+                color=color_chart_4c,
+            ),
+            # Cercle plein pour rang au brevet
+            alt.Chart()
+            .mark_point(size=80, filled=True, opacity=1)
+            .encode(
+                x="sortie:Q",
+                y=alt.Y("libelle_secteur:N", axis=None),
+                color=color_chart_4c,
+            ),
+            data=df_ranks_pour_viz,
+        )
+        .properties(width=420, height=30)
+        .facet(
+            row=alt.Row(
+                "tranche_ips:N",
+                sort=df_ranks_pour_viz["tranche_ips"]
+                .unique(maintain_order=True)
+                .to_list(),
+                title="IPS moyen du collège",
+                header=alt.Header(labelAngle=0, labelAlign="left"),
+            )
+        )
+        .properties(
+            title="Rang moyen des établissements (pondération par nombre d'élèves) à l'entrée en 6e (o) et au brevet, par tranche d'IPS"
+        )
+        .configure_facet(spacing=2)
+    )
+
+    mo.vstack(
+        [
+            department_filter,
+            mo.ui.altair_chart(cloud_chart_4c),
+        ]
+    )
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 2.5 Conclusions
+
+    - Les établissements privés enregistrent un plus fort taux de progression entre entrée et sortie, mais...
+    - Dans les catégories d'IPS de niveau moyen, le taux d'accès de la sixième à la troisième dans le privé est nettement inférieur à celui du public.
+    - Cependant, on remarque qu'à taux d'accès équivalent, la progression enregistrée est tout de même plus forte dans les établissements privés.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    # 3. Phase 3 : Recherche d'indicateurs alternatifs dans le domaine de l'éducation
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 3.1 Motivation
+
+    On recherche les causes de ces disparités.
+
+    - Le taux d'encadrement est globalement inférieur dans le privé que dans le public, mais qu'en est-il si on compare les établissements ayant des indices de position sociale moyens identiques ?
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 3.2 Jeux de données retenus
+
+    On se base sur :
+
+    - le jeu des indices de position sociale des collèges ;
+    - les jeux des indicateurs d'encadrement H/E et E/S dans le secteur public et le secteur privé sous contrat.
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 3.3 Préparation des jeux de données
+    """)
+
+
+@app.cell
+def _(fetch_file, pl):
+    url_te_public = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-moyens_enseignants_2d_public/exports/parquet/?lang=fr&timezone=Europe%2FParis"
+    url_te_prive = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-moyens_enseignants_2d_prive/exports/parquet/?lang=fr&timezone=Europe%2FParis"
+
+    df_te_public = pl.read_parquet(fetch_file(url_te_public))
+    df_te_prive = pl.read_parquet(fetch_file(url_te_prive))
+
+    df_te = (
+        pl.concat(
+            [
+                df_te_public.with_columns(pl.lit("Public").alias("secteur")),
+                df_te_prive.with_columns(pl.lit("Privé sous contrat").alias("secteur")),
+            ],
+            how="diagonal_relaxed",
+        )
+        .filter(pl.col("niveau").eq("Collège"))
+        .with_columns(
+            pl.col("h_e").cast(pl.Float64, strict=False),
+            pl.col("e_s").cast(pl.Float64, strict=False),
+            pl.when(pl.col("code_departement").str.starts_with("0"))
+            .then(pl.col("code_departement").str.slice(1))
+            .otherwise(pl.col("code_departement"))
+            .alias("code_departement"),
+        )
+    )
+
+    df_te
+    return (df_te,)
+
+
+@app.cell
+def _(df_ips, df_te, pl):
+    # On ajoute les données sur l'ips
+    df_te_with_ips = df_te.join(
+        df_ips.select(["rentree_scolaire", "uai", "ips"]),
+        left_on=["uai", pl.col("annee").dt.year()],
+        right_on=["uai", pl.col("rentree_scolaire").str.slice(0, 4).cast(pl.Int32)],
+        how="left",
+    ).filter(pl.col("ips").is_not_null())
+
+    df_te_with_ips
+    return (df_te_with_ips,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## 3.4 Visualisations
+    """)
+
+
+@app.cell
+def _(df_te_with_ips, mo):
+    # Widget de filtrage par rentrée scolaire
+    year_options = {
+        str(s.year): s for s in df_te_with_ips["annee"].unique().sort().to_list()
+    }
+    year_filter = mo.ui.multiselect(
+        options=year_options, value=["2025"], label="Session"
+    )
+    return (year_filter,)
+
+
+@app.cell
+def _(department_filter, df_te_with_ips, mo, pl, year_filter):
+    df_te_with_ips_filtered = df_te_with_ips.filter(
+        pl.col("code_departement").is_in(department_filter.value)
+    ).filter(pl.col("annee").is_in(year_filter.value))
+
+    cloud_chart_5 = df_te_with_ips_filtered.plot.point(
+        x="ips",
+        y="h_e",
+        color="secteur",
+    ).properties(
+        title="Nombre d'heures par élève en fonction de l'IPS", width=350, height=350
+    )
+
+    cloud_chart_6 = df_te_with_ips_filtered.plot.point(
+        x="ips",
+        y="e_s",
+        color="secteur",
+    ).properties(
+        title="Nombre d'élèves par structure en fonction de l'IPS",
+        width=350,
+        height=350,
+    )
+
+    mo.vstack(
+        [
+            department_filter,
+            year_filter,
+            mo.hstack(
+                [mo.ui.altair_chart(cloud_chart_5), mo.ui.altair_chart(cloud_chart_6)]
+            ),
+        ]
+    )
 
 
 if __name__ == "__main__":
