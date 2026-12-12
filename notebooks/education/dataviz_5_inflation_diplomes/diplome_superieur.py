@@ -18,6 +18,11 @@ def _(mo):
     Supérieur: https://www.insee.fr/fr/statistiques/8305504?sommaire=8306008
 
     Salaire: https://www.insee.fr/fr/statistiques/8305524?sommaire=8306008 [Moyenne 2021 - 2023]
+
+
+    A ajouter:
+
+    - Equivalence de diplome pour réorientation (plus facile)
     """)
 
 
