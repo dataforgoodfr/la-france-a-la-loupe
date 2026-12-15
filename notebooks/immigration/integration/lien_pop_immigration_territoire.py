@@ -10,22 +10,31 @@ def _():
     import pandas as pd
     import geopandas as gpd
     import matplotlib.pyplot as plt
+    import requests
+    from io import BytesIO
+    from pywaffle import Waffle
 
-    return gpd, mo, pd, plt
+    return BytesIO, Waffle, gpd, mo, pd, plt, requests
 
 
 @app.cell
 def _():
     # Data utilisées
-    file_pop_immi_dep = "./notebooks/immigration/integration/data/IMMFRA23-F30.xlsx"
-    file_ens_pop_fr = "./notebooks/immigration/integration/data/ensemble.xlsx"
+    url_pop_immi_dep = "https://www.insee.fr/fr/statistiques/fichier/6793282/IMMFRA23-F30.xlsx"
+    url_ens_pop_fr = "https://www.insee.fr/fr/statistiques/fichier/7739582/ensemble.xlsx"
     url_map_dep = "https://raw.githubusercontent.com/gregoiredavid/france-geojson/master/departements-version-simplifiee.geojson"
-    return file_ens_pop_fr, file_pop_immi_dep, url_map_dep
+    return url_ens_pop_fr, url_map_dep, url_pop_immi_dep
 
 
 @app.cell
-def _(pd):
+def _(BytesIO, pd, requests):
     # Methodes
+    def load_excel(url):
+            """Télécharge un fichier Excel et le garde en mémoire (rien n'est écrit sur le disque)."""
+            response = requests.get(url, timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+            response.raise_for_status()
+            return BytesIO(response.content)
+
     def read_data (file, sheet, header, footer, col, name):
         df = pd.read_excel(file, sheet_name=sheet, header=header, skipfooter=footer, usecols=col)
         df.columns = ["dep_code", "dep_name", name]
@@ -43,14 +52,22 @@ def _(pd):
     def create_points (df, col, pas):
         return df.sample_points(size=(df[col] / pas.value).astype(int), rng=42).explode(index_parts=False)
 
-    return calcul_part_to_nb, create_points, read_data
+    return calcul_part_to_nb, create_points, load_excel, read_data
+
+
+@app.cell
+def _(load_excel, url_ens_pop_fr, url_pop_immi_dep):
+    # Chargement des fichiers 
+    file_pop_immi_dep = load_excel(url_pop_immi_dep)
+    file_ens_pop_fr = load_excel(url_ens_pop_fr)
+    return file_ens_pop_fr, file_pop_immi_dep
 
 
 @app.cell
 def _(file_ens_pop_fr, file_pop_immi_dep, gpd, read_data, url_map_dep):
     # Tableaux intermediaires + merges
-    immi_dep = read_data(file_pop_immi_dep, "Figure 1", 2, 8, None, "part_immigres")
-    desc_immi_dep = read_data(file_pop_immi_dep, "Figure 2", 2, 9, None, "part_descendants_immigres")
+    immi_dep = read_data(file_pop_immi_dep, "Figure 1", 2, 0, None, "part_immigres")
+    desc_immi_dep = read_data(file_pop_immi_dep, "Figure 2", 2, 0, None, "part_descendants_immigres")
     pop_tot = read_data(file_ens_pop_fr, "Départements", 7, 0, ["Code département", "Nom du département", "Population municipale"], "nb_pop_municipale")
     geo_map_dep = (gpd.read_file(url_map_dep)
         .rename(columns={"code" :"dep_code", "nom": "dep_name"})
@@ -63,7 +80,16 @@ def _(file_ens_pop_fr, file_pop_immi_dep, gpd, read_data, url_map_dep):
             .merge(immi_dep.drop(columns="dep_name"), on = "dep_code")
             .merge(desc_immi_dep.drop(columns="dep_name"), on = "dep_code")
     )
-    return (lien_immi,)
+    return immi_dep, lien_immi
+
+
+@app.cell
+def _(immi_dep, pd):
+    tot_immi = immi_dep.set_index("dep_code")
+    tot_immi = tot_immi.loc["France hors Mayotte ", "part_immigres"]
+    tot_immi_test = pd.DataFrame({"part": [tot_immi]})
+    tot_immi_test
+    return
 
 
 @app.cell
@@ -127,6 +153,26 @@ def _(
     ax.set_axis_off()
 
     mo.hstack([fig, mo.vstack([pas, legende])], justify="start", align="center")
+    return
+
+
+@app.cell
+def _(Waffle, plt):
+    # Waffle Chart // BROUILLON PAS DE VRAI DONNEES 
+
+    # create simple dummy data
+    data = {'immi': 10, 'desc_immi': 11, '3_gen': 10, 'married':8, 'reste_pop': 61}
+
+    # Basic waffle
+    plt.figure(
+        FigureClass=Waffle,
+        rows=1,
+        columns=10,
+        values=data,
+        colors=["#184e77", "#1a759f", "#34a0a4", '#76c893', "#d9ed92"],
+        legend={'loc': 'upper left', 'bbox_to_anchor': (1.05, 1)},
+    )
+    plt.show()
     return
 
 
