@@ -5,9 +5,10 @@ import zipfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import pandas as pd
 import polars as pl
 from dlt.common.typing import TDataItems
-from openpyxl import load_workbook
+from pandas._typing import DtypeArg
 
 # Reads the raw content of a file and yields (table_suffix, rows or dataframe) pairs
 FileReader = Callable[[bytes], Iterator[tuple[str, TDataItems]]]
@@ -23,16 +24,6 @@ def _to_snake(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", ascii_name.lower()).strip("_")
 
 
-def _excel_unmerge(ws) -> None:
-    """Remplit chaque zone fusionnée avec la valeur de son coin haut-gauche."""
-    for rng in list(ws.merged_cells.ranges):
-        ws.unmerge_cells(str(rng))
-        val = ws.cell(row=rng.min_row, column=rng.min_col).value
-        for r in range(rng.min_row, rng.max_row + 1):
-            for c in range(rng.min_col, rng.max_col + 1):
-                ws.cell(row=r, column=c).value = val
-
-
 def read_excel(content: bytes, header_row: int = 0) -> Iterator[tuple[str, TDataItems]]:
     sheets = pl.read_excel(content, sheet_id=0, read_options={"header_row": header_row})
     for sheet_name, df in sheets.items():
@@ -45,40 +36,27 @@ def read_complex_excel(
     include: list[str] | None = None,
     exclude: tuple[str, ...] = (),
     skiprows: int = 0,
-    n_headers: int = 1,
-    unmerge: bool = True,
+    header: int | list[int] | None = 0,
+    dtype: DtypeArg | None = None,
 ) -> Iterator[tuple[str, TDataItems]]:
-    wb = load_workbook(io.BytesIO(content), data_only=True)
-    for sheet in wb.sheetnames:
+    xls = pd.ExcelFile(io.BytesIO(content))
+
+    for sheet in xls.sheet_names:
         if (include is not None and sheet not in include) or sheet in exclude:
             continue
-        ws = wb[sheet]
-        if unmerge:
-            _excel_unmerge(ws)
 
-        rows = list(ws.iter_rows(values_only=True))
-        header_rows, data_rows = (
-            rows[skiprows : skiprows + n_headers],
-            rows[skiprows + n_headers :],
+        df = pd.read_excel(
+            xls, sheet_name=sheet, skiprows=skiprows, header=header, dtype=dtype
         )
-
-        n_cols = max((len(r) for r in header_rows + data_rows), default=0)
-        columns = [
-            _to_snake(
-                "_".join(
-                    str(r[c]) for r in header_rows if c < len(r) and r[c] is not None
-                )
-            )
-            or f"col_{c}"
-            for c in range(n_cols)
+        df.columns = [
+            _to_snake("_".join(str(p) for p in c if str(p) != "nan"))
+            if isinstance(c, tuple)
+            else _to_snake(str(c))
+            for c in df.columns
         ]
-        records = [
-            dict(zip(columns, r + (None,) * (n_cols - len(r))))
-            for r in data_rows
-            if any(v is not None for v in r)
-        ]
+        df = df.dropna(how="all")
 
-        yield _to_snake(sheet), pl.DataFrame(records).to_arrow()
+        yield _to_snake(str(sheet)), pl.from_pandas(df).to_arrow()
 
 
 def read_zip(readers: dict[str, FileReader]) -> FileReader:

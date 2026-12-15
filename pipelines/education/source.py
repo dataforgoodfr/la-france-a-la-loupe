@@ -55,7 +55,7 @@ def evaluations_6eme_departement():
 
 def pisa_2025():
     reader = lambda data: read_complex_excel(
-        data, exclude=("TOC", "About this file"), skiprows=7, n_headers=2
+        data, exclude=("TOC", "About this file"), skiprows=7, header=[0, 1], dtype=str
     )
     return file_resource(
         bucket_url="https://stat.link/files/73451bc5-en/",
