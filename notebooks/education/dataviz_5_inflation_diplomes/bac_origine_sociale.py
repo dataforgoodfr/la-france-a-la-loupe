@@ -52,7 +52,6 @@ def _(pd):
     PATH_DATA = "./bac_origine_sociale.xlsx"
     df = pd.read_excel(PATH_DATA)
     df = df.sort_values(by="Année", ascending=True)
-
     return (df,)
 
 
@@ -73,38 +72,45 @@ def _(df):
 
 
 @app.cell
-def _(annee, df):
-    annee_fixe = annee[-2]
-    df_annee_fixe = df[df["Année"] == annee_fixe]
-    return (df_annee_fixe,)
+def _(annee, cols_bac, df, np, plt, sociaux):
+    _, axs = plt.subplots(6, 5, figsize=(30, 20))
+    num_col = 0
+    for k, a in enumerate(annee):
+        bottom = np.zeros(3)
+
+        if k % 6 == 0 and k != 0:
+            num_col += 1
+        num_row = k % 6
+        df_annee_fixe = df[df["Année"] == a]
+        for i, origine in enumerate(sociaux):
+            if origine != "Ensemble":
+                table_prop = (
+                    df_annee_fixe[df_annee_fixe["Origine sociale"] == origine][cols_bac]
+                    / df_annee_fixe[df_annee_fixe["Origine sociale"] == "Ensemble"][
+                        cols_bac
+                    ].to_numpy()[0]
+                )
+                values = table_prop.to_numpy()[0]
+                ax = axs[num_row, num_col]
+                ax.bar(
+                    ["Bac gen", "Bac techno", "Bac pro"],
+                    values,
+                    bottom=bottom,
+                    label=origine,
+                )
+                bottom += values  # the next series starts where this one ends
+                # print(f"{origine:<10} bottom after stacking: {bottom}")
+                ax.set_title(f"Année {a}")
+                ax.set_ylabel("Proportion de bachelier")
+                # ax.legend(loc="upper right")
+                ax.set_ylim(0, 1)
+                # plt.tight_layout()
+    plt.savefig("./stackbar_origine_sociale/bachelier_allplots.png")
 
 
 @app.cell
-def _(cols_bac, df_annee_fixe, np, plt, sociaux):
-    _, ax = plt.subplots(figsize=(7, 4.5))
-    bottom = np.zeros(3)
-    for i, origine in enumerate(sociaux):
-        if origine != "Ensemble":
-            table_prop = (
-                df_annee_fixe[df_annee_fixe["Origine sociale"] == origine][cols_bac]
-                / df_annee_fixe[df_annee_fixe["Origine sociale"] == "Ensemble"][
-                    "Nombre d'admis au baccalauréat"
-                ].to_numpy()[0]
-            )
-            values = table_prop.to_numpy()[0]
-            ax.bar(
-                ["Bac gen", "Bac techno", "Bac pro"],
-                values,
-                bottom=bottom,
-                label=origine,
-            )
-            bottom += values  # the next series starts where this one ends
-            print(f"{origine:<10} bottom after stacking: {bottom}")
-
-    ax.set_ylabel("Proportion de bachelier")
-    ax.legend(loc="upper left")
-    plt.tight_layout()
-    plt.savefig("./test.png")
+def _():
+    return
 
 
 if __name__ == "__main__":
