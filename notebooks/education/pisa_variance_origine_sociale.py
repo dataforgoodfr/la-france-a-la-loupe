@@ -33,8 +33,9 @@ def _():
     import openpyxl
     import plotly.graph_objects as go
     import polars as pl
+    import requests
 
-    return Path, go, mo, openpyxl, pl
+    return Path, go, mo, openpyxl, pl, requests
 
 
 @app.cell(hide_code=True)
@@ -48,7 +49,7 @@ def _(mo):
 
 
 @app.cell
-def _(Path, openpyxl, pl):
+def _(Path, openpyxl, pl, requests):
     excel_path = Path(__file__).parent / "k68msa.xlsx"
 
     onglets = {
@@ -181,6 +182,14 @@ def _(Path, openpyxl, pl):
         return float(val) if isinstance(val, (int, float)) else None
 
     rows = []
+
+    # Télécharge le fichier PISA de l'OCDE en local s'il n'est pas déjà présent
+    url_pisa = "https://stat.link/files/73451bc5-en/k68msa.xlsx"
+    if not excel_path.exists():
+        resp = requests.get(url_pisa, timeout=60)
+        resp.raise_for_status()
+        excel_path.write_bytes(resp.content)
+
     wb = openpyxl.load_workbook(excel_path, data_only=True, read_only=True)
     for matiere, sheet_name in onglets.items():
         ws = wb[sheet_name]
@@ -405,6 +414,19 @@ def _(mo):
     Sur l'ensemble des trois matières, la part de la variance expliquée par l'origine sociale en France reste nettement au-dessus de la moyenne OCDE (et UE) entre 2015 et 2022, autour de 20 % en mathématiques et en sciences contre 12 à 15 % en moyenne.
 
     En 2025, l'indicateur baisse dans presque tous les pays (et particulièrement en France, autour de 14,8 % en maths et 10,8 % en lecture), tout en restant au-dessus de la moyenne internationale.
+
+    Dans son rapport ([*PISA 2025 Results (Volume I)*, **Annexe A1**](https://www.oecd.org/en/publications/pisa-2025-results-volume-i_73451bc5-en/full-report.html)), l'OCDE constate également cette réduction de l'écart socio-économique (qui se traduit par la
+    baisse de variance expliquée) et l'interprète par une baisse plus marquée des scores chez les élèves issus de milieux favorisés (-> *"a group of students from relatively affluent families, but who struggle academically"*)
+
+    **Point de vigilance méthodologique** : cette baisse en 2025 peut être due, en grande partie, à une modification de l'indice ESCS (*Economic, Social and Cultural Status*) par l'OCDE.
+    Un article académique sorti en septembre 2026 ([*working paper* :  "Explaining the learning decline in PISA 2025 by socioeconomic quartiles through methodological changes" d'EsadeEcPol et Innovamat, Cobreros et al.](https://www.innovamat.com/wp-content/uploads/2026/09/PISA2025_WP.pdf)) traite les changements dans les questions sur les biens du foyer, qui étaient
+    a priori historiquement très corrélées aux résultats scolaires. Je n'ai pas encore lu l'article dans son intégralité, donc sujet à creuser davantage.
+
+    En parallèle, pour expliquer la baisse globale des résultats, le ministère de l'Education nationale évoque ici ([education.gouv.fr](https://www.education.gouv.fr/pisa-2025-une-baisse-des-resultats-commune-l-ocde-un-relevement-poursuivre-505690), publié le 08/09/2026) 
+    que la baisse globale des résultats "s’explique notamment par des facteurs extérieurs aux systèmes éducatifs nationaux : l’exposition croissante aux écrans et aux réseaux sociaux, l'utilisation du téléphone portable à des fins de loisirs dans les établissements et 
+    le recul du suivi de la scolarité par les parents."
+
+    A voir donc à quel point il faut interpréter l'évolution 2022 → 2025 de la variance expliquée avec prudence plutôt que comme une diminution réelle des inégalités sociales.
     """)
     return
 
