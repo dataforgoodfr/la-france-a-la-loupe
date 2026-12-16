@@ -73,7 +73,7 @@ def _(df):
 
 @app.cell
 def _(annee, cols_bac, df, np, plt, sociaux):
-    _, axs = plt.subplots(6, 5, figsize=(20, 20))
+    _, axs = plt.subplots(6, 5, figsize=(25, 20))
     num_col = 0
     for k, a in enumerate(annee):
         bottom = np.zeros(3)
