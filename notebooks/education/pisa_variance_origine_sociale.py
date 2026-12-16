@@ -50,13 +50,16 @@ def _(mo):
 
 @app.cell
 def _(Path, openpyxl, pl, requests):
-    excel_path = Path(__file__).parent / "k68msa.xlsx"
+    excel_path = Path(__file__).parent / "temp_data" / "k68msa.xlsx"
 
     onglets = {
         "Mathématiques": "Table I.B1.2b.27",
         "Compréhension de l'écrit": "Table I.B1.2b.26",
         "Sciences": "Table I.B1.2b.25",
     }
+
+    # Liste des 38 pays membres de l'OCDE (orthographe anglaise du fichier PISA)
+    # Source : https://www.oecd.org/en/about/members-partners.html
 
     pays_ocde = {
         "Australia",
@@ -99,6 +102,9 @@ def _(Path, openpyxl, pl, requests):
         "United States",
     }
 
+    # Liste des 27 États membres de l'Union européenne (orthographe anglaise du fichier PISA)
+    # Source : https://european-union.europa.eu/principles-countries-history/eu-countries_fr
+
     pays_ue = {
         "Austria",
         "Belgium",
@@ -128,6 +134,10 @@ def _(Path, openpyxl, pl, requests):
         "Spain",
         "Sweden",
     }
+
+    # Correspondance noms anglais PISA -> noms français usuels
+    # Source : Code de rédaction interinstitutionnel de l'UE (Annexe A5)
+    # https://style-guide.europa.eu/fr/content/-/isg/topic?identifier=annex-a5-list-of-countries-territories-and-currencies
 
     noms_fr = {
         "Australia": "Australie",
@@ -186,6 +196,7 @@ def _(Path, openpyxl, pl, requests):
     # Télécharge le fichier PISA de l'OCDE en local s'il n'est pas déjà présent
     url_pisa = "https://stat.link/files/73451bc5-en/k68msa.xlsx"
     if not excel_path.exists():
+        excel_path.parent.mkdir(parents=True, exist_ok=True)
         resp = requests.get(url_pisa, timeout=60)
         resp.raise_for_status()
         excel_path.write_bytes(resp.content)
@@ -324,7 +335,12 @@ def _(df, go, matiere_filter, mo, perimetre_filter, pl):
             name="Autres pays",
             text=df_pays["pays_fr"],
             hovertemplate="%{text} (%{y}) : %{x:.1f}%<extra></extra>",
-            marker=dict(color="#c4c4c4", size=9, opacity=0.7),
+            marker=dict(
+                color=df_pays["variance_pct"],
+                colorscale="RdYlGn_r",  # Vert (faible, à gauche) -> Rouge (élevé, à droite)
+                size=9,
+                opacity=0.6,
+            ),
         )
     )
 
@@ -352,7 +368,7 @@ def _(df, go, matiere_filter, mo, perimetre_filter, pl):
             text=df_max["pays_fr"],
             textposition="bottom center",
             hovertemplate="Max : %{text} : %{x:.1f}%<extra></extra>",
-            marker=dict(symbol="line-ns", size=16, line=dict(color="#9c27b0", width=3)),
+            marker=dict(symbol="line-ns", size=16, line=dict(color="#b91c1c", width=3)),
         )
     )
 
@@ -382,7 +398,12 @@ def _(df, go, matiere_filter, mo, perimetre_filter, pl):
             textposition="top center",
             textfont=dict(color="#e66c2c"),
             hovertemplate="France (%{y}) : %{x:.1f}%<extra></extra>",
-            marker=dict(symbol="triangle-up", size=14, color="#e66c2c"),
+            marker=dict(
+                symbol="triangle-up",
+                size=15,
+                color="#e66c2c",
+                line=dict(color="black", width=1.5),
+            ),
         )
     )
 
