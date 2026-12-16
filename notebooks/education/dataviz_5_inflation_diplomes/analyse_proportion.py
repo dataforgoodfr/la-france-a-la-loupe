@@ -243,7 +243,7 @@ def _(mo):
 
 @app.cell
 def _(os):
-    if "natalite.csv" not in os.listdir("./"):
+    if "valeurs_annuelles.csv" not in os.listdir("./"):
         print("! Il faut télécharger le fichier !")
 
 

@@ -113,5 +113,23 @@ def _():
     return
 
 
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Notes réunion
+
+    ajouter légende
+
+    titre
+    """)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+
+    """)
+
+
 if __name__ == "__main__":
     app.run()
