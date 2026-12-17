@@ -181,6 +181,7 @@ dbt/lfe4/.user.yml
 
 # data
 data
+temp_data/
 
 # MacOS
 .DS_Store
