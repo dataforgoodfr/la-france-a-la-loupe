@@ -33,7 +33,7 @@ def read_excel(content: bytes, header_row: int = 0) -> Iterator[tuple[str, TData
 def read_complex_excel(
     content: bytes,
     *,
-    include: list[str] | None = None,
+    include: tuple[str, ...] | None = None,
     exclude: tuple[str, ...] = (),
     skiprows: int = 0,
     header: int | list[int] | None = 0,
@@ -42,7 +42,7 @@ def read_complex_excel(
     xls = pd.ExcelFile(io.BytesIO(content))
 
     for sheet in xls.sheet_names:
-        if (include is not None and sheet not in include) or sheet in exclude:
+        if (include and sheet not in include) or sheet in exclude:
             continue
 
         df = pd.read_excel(
