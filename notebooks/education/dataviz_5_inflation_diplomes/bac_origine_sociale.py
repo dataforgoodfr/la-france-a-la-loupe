@@ -138,7 +138,7 @@ def _(mo):
 
     - Écarts avec la DEPP, dus au niveau de détail des données: les chefs d'entreprise de 10 salariés ou plus (très favorisée pour la DEPP) ne sont pas distingués des artisans et commerçants : ils sont classés en moyenne
 
-    - Dans les données, les professeurs sont déjà inclus dans les cadres, et les instituteurs dans les professions intermédiaires. Elles ne sont donc pas comptés deux fois, et les instituteurs déplacés vers « très favorisée ».
+    - Dans les données, les professeurs sont déjà inclus dans les cadres, et les instituteurs dans les professions intermédiaires.  Ici, ils ne sont comptés qu'une fois. Les instituteurs déplacés vers « très favorisée » (règle de la DEPP).
     """)
 
 
