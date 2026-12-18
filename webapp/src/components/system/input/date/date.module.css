@@ -1,0 +1,31 @@
+.input_date_control::-webkit-calendar-picker-indicator {
+  display: none;
+}
+
+/* Firefox has no selector for its native calendar icon: push it past the edge of the input and clip it off */
+@supports (-moz-appearance: none) {
+  .input_date_control {
+    width: calc(100% + 1.5rem);
+    clip-path: inset(0 1.5rem 0 0);
+  }
+}
+
+.input_date_picker {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: none;
+  background-color: currentColor;
+  color: color-mix(in srgb, var(--input-local-content-mix), var(--input-local-action-color));
+  cursor: pointer;
+  mask: url("./calendar.svg") center / contain no-repeat;
+  transition: color var(--input-local-transition);
+}
+
+.input_date_picker:is(:hover, :disabled) {
+  --input-local-action-color: var(--input-color-icon);
+}
+
+.input_date_picker:disabled {
+  cursor: not-allowed;
+}

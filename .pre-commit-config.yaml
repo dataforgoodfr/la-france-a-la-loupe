@@ -1,7 +1,8 @@
 exclude: |
   (?x)^(
     .*\{\{.*\}\}.*|   # fichiers avec variables cookiecutter
-    docs/site/.*      # fichiers compilés mkdocs
+    docs/site/.*|     # fichiers compilés mkdocs
+    notebooks/.*      # notebooks exploratoires
   )$
 
 default_install_hook_types:
