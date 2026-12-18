@@ -12,4 +12,11 @@ sources:
       meta:
         external_location: "read_parquet('{lake_root}/{schema}/{name}/*.parquet')"
     tables:
+      # alias contour_communes_2025
       - name: contour_communes
+      - name: contour_communes_2025
+      - name: contour_departements_2025
+      - name: contour_regions_2025
+      - name: contour_communes_2026
+      - name: contour_departements_2026
+      - name: contour_regions_2026
