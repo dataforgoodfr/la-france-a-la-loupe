@@ -199,6 +199,10 @@ __marimo__/
 *.duckdb
 *.gpkg
 *.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
 
-# Exceptions explicites
-!dbt/lfe4/seeds
+# Exceptions explicites (/** nécessaire : ré-inclure le dossier seul ne suffit pas)
+!dbt/lfe4/seeds/**

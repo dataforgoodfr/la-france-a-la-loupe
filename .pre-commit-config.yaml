@@ -109,3 +109,12 @@ repos:
       - id: check-added-large-files
         name: "🌳 git · Block large file commits"
         args: ["--maxkb=1000"]
+
+  - repo: local
+    hooks:
+      - id: no-data-files
+        name: "🌳 git · Block data file commits"
+        entry: "Fichiers de données interdits :"
+        language: fail
+        files: '(?i)\.(csv|tsv|xlsx?|xlsm|parquet|feather|pkl|sqlite|duckdb|gpkg|shp|shx|dbf|prj|cpg)$'
+        exclude: '^dbt/lfe4/seeds/'
