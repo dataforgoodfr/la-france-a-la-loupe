@@ -8,6 +8,7 @@ exclude: |
 default_install_hook_types:
   - pre-commit
   - pre-push
+  - commit-msg
 
 repos:
 
@@ -110,3 +111,10 @@ repos:
       - id: check-added-large-files
         name: "🌳 git · Block large file commits"
         args: ["--maxkb=1000"]
+  - repo: https://github.com/commitizen-tools/commitizen
+    rev: v4.20.1
+    hooks:
+      - id: commitizen
+        stages: [commit-msg]
+      - id: commitizen-branch
+        stages: [pre-push]

@@ -1,0 +1,45 @@
+[tool.commitizen]
+name = "cz_customize"
+
+[tool.commitizen.customize]
+message_template = "{{type}}({{scope}}): {{subject}}"
+example = "feat(dbt): ajoute le mart accès aux soins par EPCI"
+schema = "<type>(<scope>): <sujet>"
+# Les types et scopes sont aussi listés dans les questions ; il faut garder les deux synchronisés.
+schema_pattern = "^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)\\((ingestion|dbt|notebooks|front|tooling)\\): .+"
+
+[[tool.commitizen.customize.questions]]
+type = "list"
+name = "type"
+message = "Choisir le type de changement :"
+choices = [
+    {value = "feat", name = "feat: ajoute une fonctionnalité (source, modèle, carte…)"},
+    {value = "fix", name = "fix: corrige un bug ou une donnée fausse"},
+    {value = "docs", name = "docs: ajoute ou met à jour la documentation"},
+    {value = "style", name = "style: met en forme le code, sans changer son comportement"},
+    {value = "refactor", name = "refactor: restructure le code"},
+    {value = "perf", name = "perf: améliore les performances"},
+    {value = "test", name = "test: ajoute ou met à jour des tests"},
+    {value = "build", name = "build: modifie le build ou les dépendances"},
+    {value = "ci", name = "ci: modifie la CI"},
+    {value = "chore", name = "chore: autres changements (configuration, fichiers…)"},
+    {value = "revert", name = "revert: annule un commit précédent"},
+]
+
+# Même liste que dans schema_pattern plus haut.
+[[tool.commitizen.customize.questions]]
+type = "list"
+name = "scope"
+message = "Choisir le scope :"
+choices = [
+    {value = "ingestion", name = "ingestion: sources et pipelines dlt, parquets sur S3"},
+    {value = "dbt", name = "dbt: modèles staging et marts, tests, seeds, macros"},
+    {value = "notebooks", name = "notebooks: notebooks exploratoires pour les dataviz"},
+    {value = "front", name = "front: application React/Next.js"},
+    {value = "tooling", name = "tooling: recettes just, CI, hooks,..."},
+]
+
+[[tool.commitizen.customize.questions]]
+type = "input"
+name = "subject"
+message = "Sujet :"
