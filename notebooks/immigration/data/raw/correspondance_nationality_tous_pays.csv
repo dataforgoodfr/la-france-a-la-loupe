@@ -1,0 +1,250 @@
+﻿NATIONALITY;CODE_ISO_NUMERIQUE;ISO_ALPHA2;ISO_ALPHA3;PAYS;PAYS_NOM_ISO
+4;004;AF;AFG;Afghanistan;Afghanistan
+710;710;ZA;ZAF;Afrique du Sud;South Africa
+8;008;AL;ALB;Albanie;Albania
+12;012;DZ;DZA;Algérie;Algeria
+276;276;DE;DEU;Allemagne;Germany
+20;020;AD;AND;Andorre;Andorra
+24;024;AO;AGO;Angola;Angola
+660;660;AI;AIA;Anguilla;Anguilla
+10;010;AQ;ATA;Antarctique;Antarctica
+28;028;AG;ATG;Antigua-et-Barbuda;Antigua and Barbuda
+682;682;SA;SAU;Arabie saoudite;Saudi Arabia
+32;032;AR;ARG;Argentine;Argentina
+51;051;AM;ARM;Arménie;Armenia
+533;533;AW;ABW;Aruba;Aruba
+36;036;AU;AUS;Australie;Australia
+40;040;AT;AUT;Autriche;Austria
+31;031;AZ;AZE;Azerbaïdjan;Azerbaijan
+44;044;BS;BHS;Bahamas;Bahamas
+48;048;BH;BHR;Bahreïn;Bahrain
+50;050;BD;BGD;Bangladesh;Bangladesh
+52;052;BB;BRB;Barbade;Barbados
+56;056;BE;BEL;Belgique;Belgium
+84;084;BZ;BLZ;Belize;Belize
+60;060;BM;BMU;Bermudes;Bermuda
+64;064;BT;BTN;Bhoutan;Bhutan
+112;112;BY;BLR;Biélorussie;Belarus
+68;068;BO;BOL;Bolivie;Bolivia, Plurinational State of
+70;070;BA;BIH;Bosnie-Herzégovine;Bosnia and Herzegovina
+72;072;BW;BWA;Botswana;Botswana
+96;096;BN;BRN;Brunei;Brunei Darussalam
+76;076;BR;BRA;Brésil;Brazil
+100;100;BG;BGR;Bulgarie;Bulgaria
+854;854;BF;BFA;Burkina Faso;Burkina Faso
+108;108;BI;BDI;Burundi;Burundi
+204;204;BJ;BEN;Bénin;Benin
+116;116;KH;KHM;Cambodge;Cambodia
+120;120;CM;CMR;Cameroun;Cameroon
+124;124;CA;CAN;Canada;Canada
+132;132;CV;CPV;Cap-Vert;Cabo Verde
+152;152;CL;CHL;Chili;Chile
+156;156;CN;CHN;Chine;China
+196;196;CY;CYP;Chypre;Cyprus
+170;170;CO;COL;Colombie;Colombia
+174;174;KM;COM;Comores;Comoros
+178;178;CG;COG;Congo-Brazzaville;Congo
+180;180;CD;COD;Congo-Kinshasa;Congo, The Democratic Republic of the
+408;408;KP;PRK;Corée du Nord;Korea, Democratic People's Republic of
+410;410;KR;KOR;Corée du Sud;Korea, Republic of
+188;188;CR;CRI;Costa Rica;Costa Rica
+191;191;HR;HRV;Croatie;Croatia
+192;192;CU;CUB;Cuba;Cuba
+531;531;CW;CUW;Curaçao;Curaçao
+384;384;CI;CIV;Côte d’Ivoire;Côte d'Ivoire
+208;208;DK;DNK;Danemark;Denmark
+262;262;DJ;DJI;Djibouti;Djibouti
+212;212;DM;DMA;Dominique;Dominica
+724;724;ES;ESP;Espagne;Spain
+233;233;EE;EST;Estonie;Estonia
+748;748;SZ;SWZ;Eswatini;Eswatini
+242;242;FJ;FJI;Fidji;Fiji
+246;246;FI;FIN;Finlande;Finland
+250;250;FR;FRA;France;France
+266;266;GA;GAB;Gabon;Gabon
+270;270;GM;GMB;Gambie;Gambia
+288;288;GH;GHA;Ghana;Ghana
+292;292;GI;GIB;Gibraltar;Gibraltar
+308;308;GD;GRD;Grenade;Grenada
+304;304;GL;GRL;Groenland;Greenland
+300;300;GR;GRC;Grèce;Greece
+312;312;GP;GLP;Guadeloupe;Guadeloupe
+316;316;GU;GUM;Guam;Guam
+320;320;GT;GTM;Guatemala;Guatemala
+831;831;GG;GGY;Guernesey;Guernsey
+324;324;GN;GIN;Guinée;Guinea
+226;226;GQ;GNQ;Guinée équatoriale;Equatorial Guinea
+624;624;GW;GNB;Guinée-Bissau;Guinea-Bissau
+328;328;GY;GUY;Guyana;Guyana
+254;254;GF;GUF;Guyane française;French Guiana
+268;268;GE;GEO;Géorgie;Georgia
+239;239;GS;SGS;Géorgie du Sud-et-les Îles Sandwich du Sud;South Georgia and the South Sandwich Islands
+332;332;HT;HTI;Haïti;Haiti
+340;340;HN;HND;Honduras;Honduras
+348;348;HU;HUN;Hongrie;Hungary
+356;356;IN;IND;Inde;India
+360;360;ID;IDN;Indonésie;Indonesia
+368;368;IQ;IRQ;Irak;Iraq
+364;364;IR;IRN;Iran;Iran, Islamic Republic of
+372;372;IE;IRL;Irlande;Ireland
+352;352;IS;ISL;Islande;Iceland
+376;376;IL;ISR;Israël;Israel
+380;380;IT;ITA;Italie;Italy
+388;388;JM;JAM;Jamaïque;Jamaica
+392;392;JP;JPN;Japon;Japan
+832;832;JE;JEY;Jersey;Jersey
+400;400;JO;JOR;Jordanie;Jordan
+398;398;KZ;KAZ;Kazakhstan;Kazakhstan
+404;404;KE;KEN;Kenya;Kenya
+417;417;KG;KGZ;Kirghizstan;Kyrgyzstan
+296;296;KI;KIR;Kiribati;Kiribati
+414;414;KW;KWT;Koweït;Kuwait
+638;638;RE;REU;La Réunion;Réunion
+418;418;LA;LAO;Laos;Lao People's Democratic Republic
+426;426;LS;LSO;Lesotho;Lesotho
+428;428;LV;LVA;Lettonie;Latvia
+422;422;LB;LBN;Liban;Lebanon
+430;430;LR;LBR;Liberia;Liberia
+434;434;LY;LBY;Libye;Libya
+438;438;LI;LIE;Liechtenstein;Liechtenstein
+440;440;LT;LTU;Lituanie;Lithuania
+442;442;LU;LUX;Luxembourg;Luxembourg
+807;807;MK;MKD;Macédoine du Nord;North Macedonia
+450;450;MG;MDG;Madagascar;Madagascar
+458;458;MY;MYS;Malaisie;Malaysia
+454;454;MW;MWI;Malawi;Malawi
+462;462;MV;MDV;Maldives;Maldives
+466;466;ML;MLI;Mali;Mali
+470;470;MT;MLT;Malte;Malta
+504;504;MA;MAR;Maroc;Morocco
+474;474;MQ;MTQ;Martinique;Martinique
+480;480;MU;MUS;Maurice;Mauritius
+478;478;MR;MRT;Mauritanie;Mauritania
+175;175;YT;MYT;Mayotte;Mayotte
+484;484;MX;MEX;Mexique;Mexico
+583;583;FM;FSM;Micronésie;Micronesia, Federated States of
+498;498;MD;MDA;Moldavie;Moldova, Republic of
+492;492;MC;MCO;Monaco;Monaco
+496;496;MN;MNG;Mongolie;Mongolia
+500;500;MS;MSR;Montserrat;Montserrat
+499;499;ME;MNE;Monténégro;Montenegro
+508;508;MZ;MOZ;Mozambique;Mozambique
+104;104;MM;MMR;Myanmar (Birmanie);Myanmar
+516;516;NA;NAM;Namibie;Namibia
+520;520;NR;NRU;Nauru;Nauru
+558;558;NI;NIC;Nicaragua;Nicaragua
+562;562;NE;NER;Niger;Niger
+566;566;NG;NGA;Nigeria;Nigeria
+570;570;NU;NIU;Niue;Niue
+578;578;NO;NOR;Norvège;Norway
+540;540;NC;NCL;Nouvelle-Calédonie;New Caledonia
+554;554;NZ;NZL;Nouvelle-Zélande;New Zealand
+524;524;NP;NPL;Népal;Nepal
+512;512;OM;OMN;Oman;Oman
+800;800;UG;UGA;Ouganda;Uganda
+860;860;UZ;UZB;Ouzbékistan;Uzbekistan
+586;586;PK;PAK;Pakistan;Pakistan
+585;585;PW;PLW;Palaos;Palau
+591;591;PA;PAN;Panama;Panama
+598;598;PG;PNG;Papouasie-Nouvelle-Guinée;Papua New Guinea
+600;600;PY;PRY;Paraguay;Paraguay
+528;528;NL;NLD;Pays-Bas;Netherlands
+535;535;BQ;BES;Pays-Bas caribéens;Bonaire, Sint Eustatius and Saba
+608;608;PH;PHL;Philippines;Philippines
+616;616;PL;POL;Pologne;Poland
+258;258;PF;PYF;Polynésie française;French Polynesia
+630;630;PR;PRI;Porto Rico;Puerto Rico
+620;620;PT;PRT;Portugal;Portugal
+604;604;PE;PER;Pérou;Peru
+634;634;QA;QAT;Qatar;Qatar
+344;344;HK;HKG;R.A.S. chinoise de Hong Kong;Hong Kong
+446;446;MO;MAC;R.A.S. chinoise de Macao;Macao
+642;642;RO;ROU;Roumanie;Romania
+826;826;GB;GBR;Royaume-Uni;United Kingdom
+643;643;RU;RUS;Russie;Russian Federation
+646;646;RW;RWA;Rwanda;Rwanda
+140;140;CF;CAF;République centrafricaine;Central African Republic
+214;214;DO;DOM;République dominicaine;Dominican Republic
+732;732;EH;ESH;Sahara occidental;Western Sahara
+652;652;BL;BLM;Saint-Barthélemy;Saint Barthélemy
+659;659;KN;KNA;Saint-Christophe-et-Niévès;Saint Kitts and Nevis
+674;674;SM;SMR;Saint-Marin;San Marino
+663;663;MF;MAF;Saint-Martin;Saint Martin (French part)
+534;534;SX;SXM;Saint-Martin (partie néerlandaise);Sint Maarten (Dutch part)
+666;666;PM;SPM;Saint-Pierre-et-Miquelon;Saint Pierre and Miquelon
+670;670;VC;VCT;Saint-Vincent-et-les Grenadines;Saint Vincent and the Grenadines
+654;654;SH;SHN;Sainte-Hélène;Saint Helena, Ascension and Tristan da Cunha
+662;662;LC;LCA;Sainte-Lucie;Saint Lucia
+222;222;SV;SLV;Salvador;El Salvador
+882;882;WS;WSM;Samoa;Samoa
+16;016;AS;ASM;Samoa américaines;American Samoa
+678;678;ST;STP;Sao Tomé-et-Principe;Sao Tome and Principe
+688;688;RS;SRB;Serbie;Serbia
+690;690;SC;SYC;Seychelles;Seychelles
+694;694;SL;SLE;Sierra Leone;Sierra Leone
+702;702;SG;SGP;Singapour;Singapore
+703;703;SK;SVK;Slovaquie;Slovakia
+705;705;SI;SVN;Slovénie;Slovenia
+706;706;SO;SOM;Somalie;Somalia
+729;729;SD;SDN;Soudan;Sudan
+728;728;SS;SSD;Soudan du Sud;South Sudan
+144;144;LK;LKA;Sri Lanka;Sri Lanka
+756;756;CH;CHE;Suisse;Switzerland
+740;740;SR;SUR;Suriname;Suriname
+752;752;SE;SWE;Suède;Sweden
+744;744;SJ;SJM;Svalbard et Jan Mayen;Svalbard and Jan Mayen
+760;760;SY;SYR;Syrie;Syrian Arab Republic
+686;686;SN;SEN;Sénégal;Senegal
+762;762;TJ;TJK;Tadjikistan;Tajikistan
+834;834;TZ;TZA;Tanzanie;Tanzania, United Republic of
+158;158;TW;TWN;Taïwan;Taiwan, Province of China
+148;148;TD;TCD;Tchad;Chad
+203;203;CZ;CZE;Tchéquie;Czechia
+260;260;TF;ATF;Terres australes françaises;French Southern Territories
+86;086;IO;IOT;Territoire britannique de l’océan Indien;British Indian Ocean Territory
+275;275;PS;PSE;Territoires palestiniens;Palestine, State of
+764;764;TH;THA;Thaïlande;Thailand
+626;626;TL;TLS;Timor oriental;Timor-Leste
+768;768;TG;TGO;Togo;Togo
+772;772;TK;TKL;Tokelau;Tokelau
+776;776;TO;TON;Tonga;Tonga
+780;780;TT;TTO;Trinité-et-Tobago;Trinidad and Tobago
+788;788;TN;TUN;Tunisie;Tunisia
+795;795;TM;TKM;Turkménistan;Turkmenistan
+792;792;TR;TUR;Turquie;Türkiye
+798;798;TV;TUV;Tuvalu;Tuvalu
+804;804;UA;UKR;Ukraine;Ukraine
+858;858;UY;URY;Uruguay;Uruguay
+548;548;VU;VUT;Vanuatu;Vanuatu
+862;862;VE;VEN;Venezuela;Venezuela, Bolivarian Republic of
+704;704;VN;VNM;Viêt Nam;Viet Nam
+876;876;WF;WLF;Wallis-et-Futuna;Wallis and Futuna
+887;887;YE;YEM;Yémen;Yemen
+894;894;ZM;ZMB;Zambie;Zambia
+716;716;ZW;ZWE;Zimbabwe;Zimbabwe
+818;818;EG;EGY;Égypte;Egypt
+784;784;AE;ARE;Émirats arabes unis;United Arab Emirates
+218;218;EC;ECU;Équateur;Ecuador
+232;232;ER;ERI;Érythrée;Eritrea
+336;336;VA;VAT;État de la Cité du Vatican;Holy See (Vatican City State)
+840;840;US;USA;États-Unis;United States
+231;231;ET;ETH;Éthiopie;Ethiopia
+74;074;BV;BVT;Île Bouvet;Bouvet Island
+162;162;CX;CXR;Île Christmas;Christmas Island
+833;833;IM;IMN;Île de Man;Isle of Man
+574;574;NF;NFK;Île Norfolk;Norfolk Island
+136;136;KY;CYM;Îles Caïmans;Cayman Islands
+166;166;CC;CCK;Îles Cocos;Cocos (Keeling) Islands
+184;184;CK;COK;Îles Cook;Cook Islands
+234;234;FO;FRO;Îles Féroé;Faroe Islands
+334;334;HM;HMD;Îles Heard-et-MacDonald;Heard Island and McDonald Islands
+238;238;FK;FLK;Îles Malouines;Falkland Islands (Malvinas)
+580;580;MP;MNP;Îles Mariannes du Nord;Northern Mariana Islands
+584;584;MH;MHL;Îles Marshall;Marshall Islands
+581;581;UM;UMI;Îles mineures éloignées des États-Unis;United States Minor Outlying Islands
+612;612;PN;PCN;Îles Pitcairn;Pitcairn
+90;090;SB;SLB;Îles Salomon;Solomon Islands
+796;796;TC;TCA;Îles Turques-et-Caïques;Turks and Caicos Islands
+92;092;VG;VGB;Îles Vierges britanniques;Virgin Islands, British
+850;850;VI;VIR;Îles Vierges des États-Unis;Virgin Islands, U.S.
+248;248;AX;ALA;Îles Åland;Åland Islands

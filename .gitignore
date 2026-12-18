@@ -3,6 +3,12 @@
 __pycache__/
 *.py[cod]
 *$py.class
+# Données sources volumineuses
+notebooks/immigration/data/raw/DS_RP_TD_IMMI_AGESEXEMPSTA_PRINC_2023_data.csv
+notebooks/immigration/data/raw/FD_csv_EEC25.csv
+notebooks/immigration/data/raw/*.ods
+notebooks/immigration/data/raw/*.csv
+notebooks/immigration/data/raw/*.ods
 
 # C extensions
 *.so
