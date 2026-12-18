@@ -185,3 +185,20 @@ data
 
 # marimo
 __marimo__/
+
+# Données
+*.csv
+*.tsv
+*.xls
+*.xlsx
+*.xlsm
+*.parquet
+*.feather
+*.pkl
+*.sqlite
+*.duckdb
+*.gpkg
+*.shp
+
+# Exceptions explicites
+!dbt/lfe4/seeds
