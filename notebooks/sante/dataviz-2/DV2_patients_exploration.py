@@ -24,14 +24,14 @@ def _(mo):
     Source AMELI
     https://data.ameli.fr/explore/assets/effectifs/export/?page=1&refine=annee%3A2024&refine=region%3A99
 
-    L'échantillon contient uniquement les données de 2024.
+    L'échantillon contient uniquement les données de 2024, toutes régions confondues.
     """)
     return
 
 
 @app.cell
 def _(mo, pl):
-    df = pl.read_parquet("pathologies_sample.parquet")
+    df = pl.read_parquet("pathologies.parquet")
 
     mo.md(f"Chargé {len(df)} de lignes et {len(df.columns)} colonnes : {df.columns}")
     return (df,)
@@ -66,6 +66,18 @@ def _(df, mo):
     return
 
 
+@app.cell
+def _(df, mo):
+    departements = df['dept'].unique().to_list()
+    regions = df['region'].unique().to_list()
+    regions.sort()
+    mo.md(f"""Départements disponibles : {', '.join(departements)}
+
+    Régions disponibles : {', '.join(regions)}
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
@@ -89,23 +101,51 @@ def _(mo):
 
 
 @app.cell
-def _(df, pl):
-    df.filter(pl.col("top") == 'TFC_CAT_EXC')
+def _(mo):
+    mo.md(r"""
+    ntop est le nombre de patients atteints, npop la population de référence pour la catégorie d'age, région et sexe, et prev la prévalence
+    """)
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    A quoi correspond npop ? La population totale des patients ?
-    Est-ce que tout age et tout sexe correspondent à des sommes de toutes les autres catégories ?
+    Tout age et tout sexe correspondent à des sommes de toutes les autres catégories.
     """)
     return
 
 
 @app.cell
-def _(date, df, pl):
-    df.filter(pl.col("annee") == date(2024, 1, 1))['ntop'].sum()
+def _(df, pl):
+    df2024 = df.filter(pl.col("annee").dt.year() == 2024)
+    return (df2024,)
+
+
+@app.cell
+def _(df2024, pl):
+    df2024.filter(pl.col("region")=="99", pl.col("cla_age_5")=="tsage", pl.col("libelle_sexe")=="tous sexes") \
+     .select("top", "ntop", "npop", "prev").sort("prev", descending=True)
+    return
+
+
+@app.cell
+def _(df2024, pl):
+    df2024.group_by("cla_age_5", "sexe", "region", "dept").agg(pl.col("npop").n_unique())
+    return
+
+
+@app.cell
+def _(df2024, pl):
+    # Quand il y a plusieurs npop différents par groupe, c'est que la pathologie est liée au sexe
+    sexe_specifique = ["CAN_SEI_ACT", "CAN_SEI_CAT", "CAN_SEI_SUR", "MAT_CAT_INC",
+                       "CAN_PRO_ACT", "CAN_PRO_CAT", "CAN_PRO_SUR"]
+    (
+        df2024.filter(~pl.col("top").is_in(sexe_specifique))
+         .group_by("cla_age_5", "sexe", "region", "dept")
+         .agg(pl.col("npop").n_unique().alias("n_npop"))
+         .select(pl.col("n_npop").max())
+    )
     return
 
 
@@ -143,7 +183,7 @@ def _():
     import polars as pl
     from datetime import date
 
-    return date, mo, pl
+    return mo, pl
 
 
 @app.cell
