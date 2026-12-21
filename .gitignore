@@ -185,3 +185,24 @@ data
 
 # marimo
 __marimo__/
+
+# Données
+*.csv
+*.tsv
+*.xls
+*.xlsb
+*.xlsx
+*.xlsm
+*.parquet
+*.feather
+*.pkl
+*.sqlite
+*.duckdb
+*.gpkg
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+
+!dbt/lfe4/seeds/**
