@@ -197,6 +197,28 @@ Alterativement, commitizen permet de générer des commits avec la bonne convent
 ```bash
 uv run cz commit
 ```
+Les types possibles sont:
+   - feat
+   - fix
+   - docs
+   - style
+   - refactor
+   - perf
+   - test
+   - build
+   - ci
+   - chore
+   - revert
+
+Les scopes possibles sont:
+   - ingestion
+   - dbt
+   - front
+   - tooling
+   - notebooks
+
+De nouveaux scopes et types peuvent être ajoutés dans `cz.toml`
+
 
 Attention : lors du premier commit de cette branche, penser à noter le numéro de l'issue dans la description.
 
@@ -220,7 +242,7 @@ Si vous utilisez VS Code, les opérations Git peuvent être réalisées depuis l
 ## Créer une pull request
 
 - Dans GitHub, créer une pull request à partir de votre branche
-- Le titre de la PR doit suivre conventionnal commit pour valider les checks en CI
+- Le titre de la PR doit suivre conventionnal commit pour valider les checks en CI ; par exemple "feat(ingestion): ajout d'une source pour agriculture"
 - Vérifier que l'issue associée est bien référencée
 - Vérifier que les checks automatiques sont passés et qu'une review valide votre code avant de faire un merge
 
