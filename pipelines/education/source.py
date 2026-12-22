@@ -1,3 +1,5 @@
+from functools import partial
+
 from dlt.sources import DltSource
 
 from pipelines.resources import api_endpoint, api_resource, api_resources, file_resource
@@ -54,14 +56,17 @@ def evaluations_6eme_departement():
 
 
 def pisa_2025():
-    reader = lambda data: read_complex_excel(
-        data, exclude=("TOC", "About this file"), skiprows=7, header=[0, 1], dtype=str
-    )
     return file_resource(
         bucket_url="https://stat.link/files/73451bc5-en/",
         file_glob="k68msa.xlsx",
         resource_name="pisa_2025",
-        reader=reader,
+        reader=partial(
+            read_complex_excel,
+            include=("Table I.B1.2b.25", "Table I.B1.2b.26", "Table I.B1.2b.27"),
+            skiprows=6,
+            header=[0, 1, 2],
+            dtype=str,
+        ),
     )
 
 
