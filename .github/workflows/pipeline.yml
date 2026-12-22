@@ -20,6 +20,7 @@ jobs:
     outputs:
       dbt_checks: ${{ steps.filter.outputs.dbt_checks }}
       ingestion: ${{ steps.filter.outputs.ingestion }}
+      ingestion_tests: ${{ steps.filter.outputs.ingestion_tests }}
       transformation: ${{ steps.filter.outputs.transformation }}
       webapp: ${{ steps.filter.outputs.webapp }}
     steps:
@@ -44,6 +45,13 @@ jobs:
               - 'uv.lock'
               - 'pyproject.toml'
               - '.github/workflows/ingestion.yml'
+            ingestion_tests:
+              - *ci
+              - 'pipelines/**'
+              - 'tests/**'
+              - 'uv.lock'
+              - 'pyproject.toml'
+              - '.github/workflows/ingestion_tests.yml'
             transformation:
               - *ci
               - 'dbt/**'
@@ -67,8 +75,15 @@ jobs:
       contents: read
     uses: ./.github/workflows/dbt_checks.yml
 
+  ingestion-tests:
+    needs: changes
+    if: needs.changes.outputs.ingestion_tests == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ingestion_tests.yml
+
   ci-ok:
-    needs: [changes, pre-commit, dbt-checks]
+    needs: [changes, pre-commit, dbt-checks, ingestion-tests]
     if: always()
     runs-on: ubuntu-24.04
     steps:
@@ -76,7 +91,7 @@ jobs:
         run: exit 1
 
   ingestion:
-    needs: [changes, pre-commit, dbt-checks]
+    needs: [changes, pre-commit, dbt-checks, ingestion-tests]
     if: >-
       !cancelled() && !failure()
       && github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -87,7 +102,7 @@ jobs:
     secrets: inherit
 
   transformation:
-    needs: [changes, pre-commit, dbt-checks, ingestion]
+    needs: [changes, pre-commit, dbt-checks, ingestion-tests, ingestion]
     if: >-
       !cancelled() && !failure()
       && github.event_name == 'push' && github.ref == 'refs/heads/main'
