@@ -49,7 +49,7 @@ def read_zip(readers: dict[str, FileReader]) -> FileReader:
 
 def read_csv(
     content: bytes, separator: str = ";", encoding: str = "utf-8"
-) -> Iterator[tuple[str, TDataItems]]:
+) -> Iterator[tuple[str, pa.Table]]:
     if encoding.lower().replace("-", "") != "utf8":
         content = content.decode(encoding).encode()
     yield (
