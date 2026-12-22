@@ -44,6 +44,7 @@ dev = [
     "geopandas>=1.2.0",
     "loro<1.19.0",
     "marimo[recommended]>=0.25.2",
+    "commitizen>=4.20.1",
 ]
 
 [tool.hatch.build.targets.wheel]

@@ -187,11 +187,38 @@ Ou ajouter tous les fichiers :
 git add .
 ```
 
-- Créer un commit avec une description des changements claire :
+- Créer un commit avec une description des changements claire. Le commit doit suivre la convention conventional commits (https://www.conventionalcommits.org/en/v1.0.0/) :
 
 ```bash
-git commit -m "Issue #123 : Description des modifications"
+git commit -m "type(scope): Description des modifications"
 ```
+
+Alterativement, commitizen permet de générer des commits avec la bonne convention:
+```bash
+uv run cz commit
+```
+Les types possibles sont:
+   - feat
+   - fix
+   - docs
+   - style
+   - refactor
+   - perf
+   - test
+   - build
+   - ci
+   - chore
+   - revert
+
+Les scopes possibles sont:
+   - ingestion
+   - dbt
+   - front
+   - tooling
+   - notebooks
+
+De nouveaux scopes et types peuvent être ajoutés dans `cz.toml`
+
 
 Attention : lors du premier commit de cette branche, penser à noter le numéro de l'issue dans la description.
 
@@ -215,6 +242,7 @@ Si vous utilisez VS Code, les opérations Git peuvent être réalisées depuis l
 ## Créer une pull request
 
 - Dans GitHub, créer une pull request à partir de votre branche
+- Le titre de la PR doit suivre conventionnal commit pour valider les checks en CI ; par exemple "feat(ingestion): ajout d'une source pour agriculture"
 - Vérifier que l'issue associée est bien référencée
 - Vérifier que les checks automatiques sont passés et qu'une review valide votre code avant de faire un merge
 
