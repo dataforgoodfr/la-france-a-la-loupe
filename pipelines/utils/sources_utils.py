@@ -7,10 +7,9 @@ from pathlib import Path
 
 import polars as pl
 import pyarrow as pa
-from dlt.common.typing import TDataItems
 
 # Reads the raw content of a file and yields (table_suffix, rows or dataframe) pairs
-FileReader = Callable[[bytes], Iterator[tuple[str, TDataItems]]]
+FileReader = Callable[[bytes], Iterator[tuple[str, pa.Table]]]
 
 
 def _flatten_geometry(feature: dict) -> dict:
@@ -30,7 +29,7 @@ def read_excel(content: bytes, header_row: int = 0) -> Iterator[tuple[str, pa.Ta
 
 
 def read_zip(readers: dict[str, FileReader]) -> FileReader:
-    def reader(content: bytes) -> Iterator[tuple[str, TDataItems]]:
+    def reader(content: bytes) -> Iterator[tuple[str, pa.Table]]:
         with zipfile.ZipFile(io.BytesIO(content)) as archive:
             for name in archive.namelist():
                 path = Path(name)
