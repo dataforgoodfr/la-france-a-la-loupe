@@ -1,0 +1,44 @@
+[tool.commitizen]
+name = "cz_customize"
+
+[tool.commitizen.customize]
+message_template = "{{type}}({{scope}}): {{subject}}"
+example = "feat(dbt): ajoute le mart accès aux soins par EPCI"
+schema = "<type>(<scope>): <sujet>"
+# Les types et scopes sont aussi listés dans les questions ; il faut garder les deux synchronisés.
+schema_pattern = "^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)\\((ingestion|dbt|notebooks|front|tooling)\\): .+"
+
+[[tool.commitizen.customize.questions]]
+type = "list"
+name = "type"
+message = "Type de changement :"
+choices = [
+    {value = "feat", name = "feat: ajouter une nouvelle fonctionnalité"},
+    {value = "fix", name = "fix: corriger un bug, linting"},
+    {value = "docs", name = "docs: ajouter ou mettre à jour la documentation"},
+    {value = "style", name = "style: mettre en forme, sans changer le comportement"},
+    {value = "refactor", name = "refactor: restructurer le code"},
+    {value = "test", name = "test: ajouter ou mettre à jour des tests"},
+    {value = "build", name = "build: modifier le build ou les dépendances"},
+    {value = "ci", name = "ci: modifier la CI"},
+    {value = "chore", name = "chore: autres changements"},
+    {value = "revert", name = "revert: annuler un commit précédent"},
+]
+
+# Même liste que dans schema_pattern plus haut.
+[[tool.commitizen.customize.questions]]
+type = "list"
+name = "scope"
+message = "Scope affecté :"
+choices = [
+    {value = "ingestion", name = "ingestion: sources et pipelines dlt"},
+    {value = "dbt", name = "dbt: modèles staging, int et marts, tests, seeds, macros"},
+    {value = "notebooks", name = "notebooks: notebooks exploratoires pour les dataviz"},
+    {value = "front", name = "front: application Astro"},
+    {value = "tooling", name = "tooling: recettes just, CI,..."},
+]
+
+[[tool.commitizen.customize.questions]]
+type = "input"
+name = "subject"
+message = "Sujet :"
