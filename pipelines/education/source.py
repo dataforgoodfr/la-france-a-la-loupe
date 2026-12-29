@@ -1,7 +1,10 @@
+from functools import partial
+
 from dlt.sources import DltSource
 
-from pipelines.resources import api_endpoint, api_resource, api_resources
+from pipelines.resources import api_endpoint, api_resource, api_resources, file_resource
 from pipelines.sources import build_source
+from pipelines.utils.sources_utils import read_complex_excel
 
 EDUCATION_API = "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/"
 
@@ -52,8 +55,24 @@ def evaluations_6eme_departement():
     )
 
 
+def pisa_2025():
+    return file_resource(
+        bucket_url="https://stat.link/files/73451bc5-en/",
+        file_glob="k68msa.xlsx",
+        resource_name="pisa_2025",
+        reader=partial(
+            read_complex_excel,
+            include=("Table I.B1.2b.25", "Table I.B1.2b.26", "Table I.B1.2b.27"),
+            skiprows=6,
+            header=[0, 1, 2],
+            dtype=str,
+        ),
+    )
+
+
 def education() -> DltSource:
     return build_source(
         "education",
         *api_resources(EDUCATION_API, ips_lycees(), evaluations_6eme_departement()),
+        pisa_2025(),
     )

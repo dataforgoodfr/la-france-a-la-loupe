@@ -5,8 +5,10 @@ import zipfile
 from collections.abc import Callable, Iterator
 from pathlib import Path
 
+import pandas as pd
 import polars as pl
 from dlt.common.typing import TDataItems
+from pandas._typing import DtypeArg
 
 # Reads the raw content of a file and yields (table_suffix, rows or dataframe) pairs
 FileReader = Callable[[bytes], Iterator[tuple[str, TDataItems]]]
@@ -26,6 +28,35 @@ def read_excel(content: bytes, header_row: int = 0) -> Iterator[tuple[str, TData
     sheets = pl.read_excel(content, sheet_id=0, read_options={"header_row": header_row})
     for sheet_name, df in sheets.items():
         yield _to_snake(str(sheet_name)), df.to_arrow()
+
+
+def read_complex_excel(
+    content: bytes,
+    *,
+    include: tuple[str, ...] | None = None,
+    exclude: tuple[str, ...] = (),
+    skiprows: int = 0,
+    header: int | list[int] | None = 0,
+    dtype: DtypeArg | None = None,
+) -> Iterator[tuple[str, TDataItems]]:
+    xls = pd.ExcelFile(io.BytesIO(content))
+
+    for sheet in xls.sheet_names:
+        if (include and sheet not in include) or sheet in exclude:
+            continue
+
+        df = pd.read_excel(
+            xls, sheet_name=sheet, skiprows=skiprows, header=header, dtype=dtype
+        )
+        df.columns = [
+            _to_snake("_".join(str(p) for p in c if str(p) != "nan"))
+            if isinstance(c, tuple)
+            else _to_snake(str(c))
+            for c in df.columns
+        ]
+        df = df.dropna(how="all")
+
+        yield _to_snake(str(sheet)), pl.from_pandas(df).to_arrow()
 
 
 def read_zip(readers: dict[str, FileReader]) -> FileReader:
