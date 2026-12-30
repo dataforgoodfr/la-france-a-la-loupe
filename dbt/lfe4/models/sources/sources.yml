@@ -7,6 +7,9 @@ sources:
         external_location: "read_parquet('{lake_root}/{schema}/{name}/*.parquet')"
     tables:
       - name: ips_lycees
+      - name: pisa_2025_table_i_b1_2b_25
+      - name: pisa_2025_table_i_b1_2b_26
+      - name: pisa_2025_table_i_b1_2b_27
   - name: transverse
     config:
       meta:
