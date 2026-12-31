@@ -35,7 +35,7 @@ def read_complex_excel(
     *,
     include: tuple[str, ...] | None = None,
     exclude: tuple[str, ...] = (),
-    skiprows: int = 0,
+    skiprows: int | list[int] = 0,
     header: int | list[int] | None = 0,
     dtype: DtypeArg | None = None,
 ) -> Iterator[tuple[str, TDataItems]]:
