@@ -16,7 +16,7 @@ def insee_exploitants_agricoles():
         resource_name="insee_exploitants_agricoles",
         reader=partial(
             read_complex_excel,
-            include=(2,),
+            include=("Figure 3",),
             skiprows=[1] + list(range(74, 90)),
             header=1,
             dtype=str,
@@ -31,7 +31,7 @@ def insee_nbr_exploitations():
         resource_name="insee_nbr_exploitations",
         reader=partial(
             read_complex_excel,
-            include=(1,),
+            include=("Figure 2",),
             skiprows=[1] + list(range(12, 20)),
             header=1,
             dtype=str,
@@ -46,8 +46,8 @@ def insee_main_oeuvre_agricole():
         resource_name="insee_main_oeuvre_agricole",
         reader=partial(
             read_complex_excel,
-            include=(0,),
-            skiprows=[1] + list(range(8, 20)),
+            include=("Figure 1",),
+            skiprows=[1] + list(range(7, 20)),
             header=1,
             dtype=str,
         ),
