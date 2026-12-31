@@ -33,8 +33,8 @@ def read_excel(content: bytes, header_row: int = 0) -> Iterator[tuple[str, TData
 def read_complex_excel(
     content: bytes,
     *,
-    include: tuple[str | int, ...] | None = None,
-    exclude: tuple[str | int, ...] = (),
+    include: tuple[str, ...] | None = None,
+    exclude: tuple[str, ...] = (),
     skiprows: int | list[int] = 0,
     header: int | list[int] | None = 0,
     dtype: DtypeArg | None = None,
